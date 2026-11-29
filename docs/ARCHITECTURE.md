@@ -115,10 +115,16 @@ persistent PostgreSQL. Write origins and session ownership are enforced; cookies
 are HTTP-only, SameSite Strict and Secure over HTTPS. An expired anonymous session
 may bootstrap afresh but cannot inherit its previous investigations.
 
-AI and hosted ReAct are default-off; engines default to `custom`. Hosted native
-execution additionally requires trusted opt-in, approved production Vercel
-markers and canonical app/sandbox origins, exact PostgreSQL hostname/database
-pins, the `public` schema and certificate-verified TLS (`sslmode=verify-full`,
+Repository defaults keep AI and hosted ReAct off and engines set to `custom`;
+these defaults do not describe the live Vercel environment. The accepted hosted
+production run used four ReAct specialists, explicit hosted authorization and
+LiteLLM Sonnet 5.5. AI execution is controlled by the server-side
+`AI_RUNS_ENABLED` flag. When enabled with valid hosted authorization, visitors can
+initiate bounded investigations; session ownership, per-session quotas and global
+limits apply. Current live flag values have not been independently verified for
+this documentation update. Hosted native execution requires trusted opt-in,
+approved production Vercel markers and canonical app/sandbox origins, exact
+PostgreSQL hostname/database pins, the `public` schema and certificate-verified TLS (`sslmode=verify-full`,
 `sslrootcert=system`, `channel_binding=require`). Connection target overrides are
 denied. Packaged Certifi initializes `SSL_CERT_FILE` before connections when no
 operator value exists. Engine mappings are captured for each investigation;
@@ -135,9 +141,11 @@ reservations and four of eight checkout attempts produced 36 evidence records an
 regression. Human approval saved an internal case and completed the investigation.
 This follows successful local acceptance; it does not establish broad reliability.
 
-**The owner has since disabled paid AI execution and redeployed.** The public
-workspace is accessible, but completed records remain private to their original
-anonymous session. The duplicate-payment allegation was not verified. The checkout,
+Hosted ReAct deployment has passed end-to-end production acceptance. Execution
+availability is governed by server-side configuration.
+Visitors can create their own investigations within admission limits; existing
+private investigations are not shareable between anonymous sessions. The
+duplicate-payment allegation was not verified. The checkout,
 customers, policies and ledger are synthetic; GitHub reads and HTTP tests are real.
 No generic client-repository integration, code patching or real storefront exists.
 
@@ -150,5 +158,6 @@ The retained `backend/experiments/react_support` prototype is imported by existi
 tests/development tooling, not used as a hosted runner. Retain it and the custom
 engine for compatibility; removing them is outside this release.
 
-See the [README](../README.md) for setup and the
-[walkthrough](DEMO_WALKTHROUGH.md) for demonstration and submission checks.
+See the [README](../README.md) for the product overview, the
+[developer guide](DEVELOPMENT.md) for setup and operations, and the
+[walkthrough](DEMO_WALKTHROUGH.md) for website evaluation and submission checks.
