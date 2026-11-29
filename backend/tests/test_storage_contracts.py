@@ -196,6 +196,7 @@ async def test_registry_has_only_bounded_public_arguments(recording_spy):
         "get_checkout_history",
         "compare_checkout_sources",
         "run_checkout_quote",
+        "read_evidence",
     }
     quote = registry["run_checkout_quote"]
     assert (
@@ -330,11 +331,11 @@ async def test_cookie_flags_origin_and_no_credential_response(origin, secure):
         app.dependency_overrides.clear()
 
 
-def test_no_fake_execution_or_approval_routes():
+def test_only_scoped_execution_and_review_routes():
     paths = set(app.openapi()["paths"])
-    assert not any(
-        p.endswith(("/step", "/approve", "/reject", "/execute")) for p in paths
-    )
+    assert not any(p.endswith("/execute") for p in paths)
+    for action in ("step", "approve", "reject"):
+        assert f"/svc/api/investigations/{{investigation_id}}/{action}" in paths
 
 
 def test_storage_imports_both_layouts_without_git_or_database(tmp_path):

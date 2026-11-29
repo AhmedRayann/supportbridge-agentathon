@@ -78,10 +78,23 @@ class Findings(FrozenModel):
 class StageSummary(FrozenModel):
     explanation: Annotated[str, Field(max_length=2000)] = ""
     evidence_ids: Annotated[tuple[UUID, ...], Field(max_length=128)] = ()
+    details: dict[str, JsonValue] = Field(default_factory=dict)
 
 
 class WorkflowState(FrozenModel):
     stage_outputs: dict[Stage, StageSummary] = Field(default_factory=dict)
+    agent_steps: Annotated[dict[str, str], Field(max_length=64)] = Field(
+        default_factory=dict
+    )
+    active_steps: dict[Stage, str] = Field(default_factory=dict)
+    public_updates: dict[Stage, str] = Field(default_factory=dict)
+    result: dict[str, JsonValue] | None = None
+    # Reader compatibility only. No settings, creation path or runtime selector
+    # writes this field in Phase 1; old rows never gain even an empty mapping.
+    role_engines: dict[
+        Literal["support", "repository", "reproduction", "verification"],
+        Literal["custom", "react_v1"],
+    ] = Field(default_factory=dict, exclude_if=lambda value: not value)
 
 
 class CreateInvestigation(FrozenModel):

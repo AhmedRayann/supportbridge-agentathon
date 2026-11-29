@@ -168,6 +168,14 @@ class ExecutionContext:
             )
 
         tools["run_checkout_quote"] = run_checkout_quote
+
+        @validate_call(config={"strict": True})
+        async def read_evidence(evidence_id: UUID) -> RecordedToolResult:
+            return await self._execute(
+                "read_evidence", {"evidence_id": str(evidence_id)}, operation_key
+            )
+
+        tools["read_evidence"] = read_evidence
         return tools
 
     async def _execute(
@@ -204,6 +212,15 @@ class ExecutionContext:
                 observed = await experiments.run_checkout_quote(
                     **arguments, reserve_experiment=reserve
                 )
+            elif name == "read_evidence":
+                observed = await asyncio.to_thread(
+                    self.store.get_evidence,
+                    self.session_id,
+                    self.lease.investigation_id,
+                    UUID(arguments["evidence_id"]),
+                )
+                if observed.trust != "untrusted_data":
+                    raise ValueError("Host assertions are not model tools")
             else:
                 function = READ_TOOLS[name]
                 observed = (

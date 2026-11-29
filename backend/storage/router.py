@@ -1,9 +1,10 @@
 """Session-owned persistence API; tool execution and state writes remain host-only."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
+from pydantic import Field
 
 from . import models as m
 from .database import (
@@ -17,6 +18,11 @@ from .database import (
     StorageError,
 )
 from .repository import Store
+
+if __package__ == "storage":
+    from graph.workflow import advance
+else:
+    from ..graph.workflow import advance
 
 router = APIRouter(prefix="/svc/api", tags=["investigations"])
 COOKIE = "sb_session"
@@ -140,4 +146,78 @@ async def storage_error_handler(request: Request, error: StorageError):
         status_code=status,
         content={"detail": str(error)},
         headers={"Cache-Control": "no-store"},
+    )
+
+
+class StepRequest(m.FrozenModel):
+    stage: Literal["support", "repository"] | None = None
+
+
+class ReviewRequest(m.FrozenModel):
+    reviewer_note: Annotated[str, Field(max_length=2000)] = ""
+
+
+@router.post("/investigations/{investigation_id}/step", response_model=m.Investigation)
+async def step(
+    investigation_id: UUID,
+    request: Request,
+    response: Response,
+    key: Annotated[m.OperationKey, Header(alias="Idempotency-Key")],
+    store: Annotated[Store, Depends(get_store)],
+    body: StepRequest = StepRequest(),
+):
+    origin_check(request, store)
+    response.headers["Cache-Control"] = "no-store"
+    owner = owned_session(request, store)
+    return await advance(store, owner.id, investigation_id, key, body.stage)
+
+
+@router.get("/investigations/{investigation_id}/review")
+def read_review(
+    investigation_id: UUID,
+    request: Request,
+    response: Response,
+    store: Annotated[Store, Depends(get_store)],
+):
+    response.headers["Cache-Control"] = "no-store"
+    return store.read_review(owned_session(request, store).id, investigation_id)
+
+
+@router.post(
+    "/investigations/{investigation_id}/approve", response_model=m.ReviewDecision
+)
+def approve(
+    investigation_id: UUID,
+    request: Request,
+    response: Response,
+    store: Annotated[Store, Depends(get_store)],
+    body: ReviewRequest = ReviewRequest(),
+):
+    origin_check(request, store)
+    response.headers["Cache-Control"] = "no-store"
+    return store.decide_review(
+        owned_session(request, store).id,
+        investigation_id,
+        "approved",
+        body.reviewer_note,
+    )
+
+
+@router.post(
+    "/investigations/{investigation_id}/reject", response_model=m.ReviewDecision
+)
+def reject(
+    investigation_id: UUID,
+    request: Request,
+    response: Response,
+    store: Annotated[Store, Depends(get_store)],
+    body: ReviewRequest = ReviewRequest(),
+):
+    origin_check(request, store)
+    response.headers["Cache-Control"] = "no-store"
+    return store.decide_review(
+        owned_session(request, store).id,
+        investigation_id,
+        "rejected",
+        body.reviewer_note,
     )

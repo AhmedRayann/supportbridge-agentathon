@@ -6,8 +6,10 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from threading import BoundedSemaphore
 from urllib.parse import parse_qs, urlsplit
+from uuid import uuid4
 
 import psycopg
+from psycopg import sql
 from psycopg.rows import dict_row
 
 # Connection resource cap only. All investigation state/quotas live in PostgreSQL.
@@ -58,6 +60,20 @@ class Settings:
     model_limit: int = 10
     lease_seconds: int = 60
     ai_enabled: bool = False
+    support_engine: str = "custom"
+    repository_engine: str = "custom"
+    reproduction_engine: str = "custom"
+    verification_engine: str = "custom"
+
+    def __post_init__(self):
+        if self.support_engine not in ("custom", "react_v1"):
+            raise StorageConfigurationError("Invalid Support specialist engine")
+        if self.repository_engine not in ("custom", "react_v1"):
+            raise StorageConfigurationError("Invalid Repository specialist engine")
+        if self.reproduction_engine not in ("custom", "react_v1"):
+            raise StorageConfigurationError("Invalid Reproduction specialist engine")
+        if self.verification_engine not in ("custom", "react_v1"):
+            raise StorageConfigurationError("Invalid Verifier specialist engine")
 
     @classmethod
     def from_env(cls):
@@ -110,7 +126,20 @@ class Settings:
             enabled = os.getenv("AI_RUNS_ENABLED", "false")
             if enabled not in ("true", "false"):
                 raise ValueError
-            return cls(url, app_origin=origin, ai_enabled=enabled == "true", **values)
+            return cls(
+                url,
+                app_origin=origin,
+                ai_enabled=enabled == "true",
+                support_engine=os.getenv("SUPPORT_SPECIALIST_ENGINE", "custom"),
+                repository_engine=os.getenv("REPOSITORY_SPECIALIST_ENGINE", "custom"),
+                reproduction_engine=os.getenv(
+                    "REPRODUCTION_SPECIALIST_ENGINE", "custom"
+                ),
+                verification_engine=os.getenv(
+                    "VERIFICATION_SPECIALIST_ENGINE", "custom"
+                ),
+                **values,
+            )
         except ValueError:
             raise StorageConfigurationError(
                 "Configure a valid backend DATABASE_URL and investigation settings"
@@ -122,6 +151,84 @@ class Database:
         if not re.fullmatch(r"[a-z][a-z0-9_]{0,62}", schema):
             raise ValueError("Invalid storage schema")
         self.settings, self.schema = settings, schema
+        self._local_scope = None
+
+    @staticmethod
+    def _check_local_target(settings):
+        try:
+            parsed = urlsplit(settings.database_url)
+            origin = urlsplit(settings.app_origin)
+            port = parsed.port
+        except ValueError:
+            raise StorageConfigurationError(
+                "Invalid local evaluation configuration"
+            ) from None
+        if (
+            "VERCEL" in os.environ
+            or "VERCEL_ENV" in os.environ
+            or parsed.scheme not in ("postgres", "postgresql")
+            or parsed.hostname not in ("127.0.0.1", "::1")
+            or not port
+            or not parsed.path.strip("/")
+            or parsed.query
+            or parsed.fragment
+            or origin.scheme != "http"
+            or origin.hostname not in ("localhost", "127.0.0.1", "::1")
+        ):
+            raise StorageConfigurationError(
+                "ReAct Support requires isolated local evaluation storage"
+            )
+
+    @classmethod
+    @contextmanager
+    def local_evaluation(cls, settings):
+        """Explicit test/evaluation host configuration, never called by API setup.
+
+        Create a fresh private namespace; never authorize an existing public or
+        production namespace. The caller explicitly migrates this new schema.
+        Use with the existing owned disposable PostgreSQL helper.
+        """
+        cls._check_local_target(settings)
+        database = cls(settings, schema="sb_local_" + uuid4().hex)
+        with database.transaction(migration=True) as connection:
+            connection.execute(
+                sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(database.schema))
+            )
+        scope = {"target": (settings.database_url, database.schema), "active": True}
+        database._local_scope = scope
+        try:
+            yield database
+        finally:
+            scope["active"] = False
+            cleanup = cls(settings, schema=scope["target"][1])
+            with cleanup.transaction(migration=True) as connection:
+                connection.execute(
+                    sql.SQL("DROP SCHEMA {} CASCADE").format(
+                        sql.Identifier(cleanup.schema)
+                    )
+                )
+
+    def require_local_react(self):
+        self._check_local_target(self.settings)
+        if (
+            not self._local_scope
+            or not self._local_scope["active"]
+            or self._local_scope["target"] != (self.settings.database_url, self.schema)
+            or not re.fullmatch(r"sb_local_[0-9a-f]{32}", self.schema)
+        ):
+            raise StorageConfigurationError(
+                "ReAct Support storage is not locally authorized"
+            )
+
+    def local_reconnect(self):
+        """New connection configuration for a still-owned evaluation namespace.
+
+        No messages, run state, counters or leases are copied; PostgreSQL owns them.
+        """
+        self.require_local_react()
+        other = type(self)(self.settings, schema=self.schema)
+        other._local_scope = self._local_scope
+        return other
 
     @contextmanager
     def transaction(self, *, migration=False):

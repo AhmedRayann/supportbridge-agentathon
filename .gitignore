@@ -22,6 +22,8 @@ npm-debug.log*
 
 # Deployment and local tooling
 .vercel/
+# Host-only live evaluation traces; review locally before sharing or committing.
+artifacts/live-3a/
 .DS_Store
 Thumbs.db
 *.log

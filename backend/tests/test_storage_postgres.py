@@ -615,7 +615,7 @@ def test_http_api_uses_cookie_ownership_and_no_public_execution_routes(store):
             assert (await b.get(url + "/events")).status_code == 404
             assert (await b.get(url + "/evidence/" + str(uuid4()))).status_code == 404
             assert (await a.get(url + "/events?limit=101")).status_code == 422
-            assert (await a.post(url + "/step")).status_code in (404, 405)
+            assert (await a.post(url + "/step")).status_code == 422
 
     try:
         asyncio.run(requests())

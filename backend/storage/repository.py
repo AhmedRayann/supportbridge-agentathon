@@ -96,6 +96,14 @@ class Store:
     def create_investigation(
         self, session_id: UUID, request: m.CreateInvestigation, key: str
     ) -> m.Investigation:
+        if "react_v1" in (
+            self.settings.support_engine,
+            self.settings.repository_engine,
+            self.settings.reproduction_engine,
+            self.settings.verification_engine,
+        ):
+            # Reject incompatible storage before even opening a SQL transaction.
+            self.database.require_local_react()
         operation_key(key)
         data = request.model_dump(mode="json")
         digest = content_hash(data)
@@ -135,10 +143,26 @@ class Store:
                 or counts["global_daily"] >= self.settings.global_daily_limit
             ):
                 raise LimitReached("Investigation creation limit reached")
+            state = m.WorkflowState()
+            if "react_v1" in (
+                self.settings.support_engine,
+                self.settings.repository_engine,
+                self.settings.reproduction_engine,
+                self.settings.verification_engine,
+            ):
+                self.database.require_local_react()
+                state = m.WorkflowState(
+                    role_engines={
+                        "support": self.settings.support_engine,
+                        "repository": self.settings.repository_engine,
+                        "reproduction": self.settings.reproduction_engine,
+                        "verification": self.settings.verification_engine,
+                    }
+                )
             row = c.execute(
                 """INSERT INTO sb_investigations(id, owner_session_id, operation_key,
                 request_hash, complaint, ticket_id, experiment_limit,
-                model_call_limit) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                model_call_limit, state) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                 RETURNING *""",
                 (
                     uuid4(),
@@ -149,6 +173,7 @@ class Store:
                     request.ticket_id,
                     self.settings.experiment_limit,
                     self.settings.model_limit,
+                    Jsonb(state.model_dump(mode="json")),
                 ),
             ).fetchone()
             self._event(c, row["id"], "coordinator", "investigation_created", {})
@@ -298,44 +323,47 @@ class Store:
             raise ExecutionDisabled("AI execution is disabled")
         TypeAdapter(m.Stage).validate_python(stage, strict=True)
         with self.database.transaction() as c:
-            inv = self._owned(c, session_id, investigation_id)
-            existing = c.execute(
-                """SELECT *, expires_at>clock_timestamp() AS live FROM
-                sb_stage_executions WHERE investigation_id=%s AND stage=%s FOR
-                UPDATE""",
-                (investigation_id, stage),
-            ).fetchone()
-            if existing and existing["status"] == "completed":
-                if existing["operation_key"] != key:
-                    raise Conflict("Stage is already completed")
-                return decoded(m.Lease, {k: existing[k] for k in m.Lease.model_fields})
-            if inv["status"] not in ("pending", "running", "awaiting_stage"):
-                raise Conflict("Investigation is not executable")
-            completed = inv["state"]["stage_outputs"]
-            if not PREREQUISITES[stage].issubset(completed):
-                raise Conflict("Stage prerequisites are incomplete")
-            if existing and existing["status"] == "running" and existing["live"]:
-                raise Conflict("Stage already has an active lease")
-            row = c.execute(
-                """INSERT INTO sb_stage_executions(investigation_id, stage,
-                operation_key, lease_token, fence, expires_at, status) VALUES (%s,
-                %s, %s, %s, 1, clock_timestamp()+make_interval(secs=>%s),
-                'running') ON CONFLICT(investigation_id, stage) DO UPDATE SET
-                operation_key=EXCLUDED.operation_key,
-                lease_token=EXCLUDED.lease_token,
-                fence=sb_stage_executions.fence+1, expires_at=EXCLUDED.expires_at,
-                status='running', output_hash=NULL RETURNING *""",
-                (investigation_id, stage, key, uuid4(), self.settings.lease_seconds),
-            ).fetchone()
-            c.execute(
-                """UPDATE sb_investigations SET status='running', current_stage=%s
-                WHERE id=%s""",
-                (stage, investigation_id),
-            )
-            self._event(
-                c, investigation_id, stage, "stage_started", {"fence": row["fence"]}
-            )
-            return decoded(m.Lease, {k: row[k] for k in m.Lease.model_fields})
+            return self._acquire_stage(c, session_id, investigation_id, stage, key)
+
+    def _acquire_stage(self, c, session_id, investigation_id, stage, key):
+        inv = self._owned(c, session_id, investigation_id)
+        existing = c.execute(
+            """SELECT *, expires_at>clock_timestamp() AS live FROM
+            sb_stage_executions WHERE investigation_id=%s AND stage=%s FOR
+            UPDATE""",
+            (investigation_id, stage),
+        ).fetchone()
+        if existing and existing["status"] == "completed":
+            if existing["operation_key"] != key:
+                raise Conflict("Stage is already completed")
+            return decoded(m.Lease, {k: existing[k] for k in m.Lease.model_fields})
+        if inv["status"] not in ("pending", "running", "awaiting_stage"):
+            raise Conflict("Investigation is not executable")
+        completed = inv["state"]["stage_outputs"]
+        if not PREREQUISITES[stage].issubset(completed):
+            raise Conflict("Stage prerequisites are incomplete")
+        if existing and existing["status"] == "running" and existing["live"]:
+            raise Conflict("Stage already has an active lease")
+        row = c.execute(
+            """INSERT INTO sb_stage_executions(investigation_id, stage,
+            operation_key, lease_token, fence, expires_at, status) VALUES (%s,
+            %s, %s, %s, 1, clock_timestamp()+make_interval(secs=>%s),
+            'running') ON CONFLICT(investigation_id, stage) DO UPDATE SET
+            operation_key=EXCLUDED.operation_key,
+            lease_token=EXCLUDED.lease_token,
+            fence=sb_stage_executions.fence+1, expires_at=EXCLUDED.expires_at,
+            status='running', output_hash=NULL RETURNING *""",
+            (investigation_id, stage, key, uuid4(), self.settings.lease_seconds),
+        ).fetchone()
+        c.execute(
+            """UPDATE sb_investigations SET status='running', current_stage=%s
+            WHERE id=%s""",
+            (stage, investigation_id),
+        )
+        self._event(
+            c, investigation_id, stage, "stage_started", {"fence": row["fence"]}
+        )
+        return decoded(m.Lease, {k: row[k] for k in m.Lease.model_fields})
 
     def _fence(self, c, session_id, lease):
         if not self.settings.ai_enabled:
@@ -351,6 +379,185 @@ class Store:
             raise Conflict("Execution lease is stale or unavailable")
         return inv
 
+    def specialist_engine(self, session_id, investigation_id, stage):
+        inv = self.get_investigation(session_id, investigation_id)
+        role = {
+            "follow_up": "reproduction",
+            "verification_recheck": "verification",
+        }.get(stage, stage)
+        engine = inv.state.role_engines.get(role, "custom")
+        if engine != "custom":
+            if stage not in PREREQUISITES:
+                raise ExecutionDisabled("Captured specialist engine is unavailable")
+            self.database.require_local_react()
+        return engine
+
+    def claim_agent_step(
+        self, session_id, investigation_id, stage, key, *, engine="custom"
+    ):
+        """Atomic receipt and lease; uncertain turns never automatically replay."""
+        operation_key(key)
+        if not self.settings.ai_enabled:
+            raise ExecutionDisabled("Investigation execution is disabled")
+        with self.database.transaction() as c:
+            inv = self._owned(c, session_id, investigation_id)
+            state = decoded(m.WorkflowState, inv["state"]).model_dump(mode="json")
+            receipt = state["agent_steps"].get(key)
+            if receipt == "completed":
+                return None
+            role = {
+                "follow_up": "reproduction",
+                "verification_recheck": "verification",
+            }.get(stage, stage)
+            captured = state.get("role_engines", {}).get(role, "custom")
+            if captured != engine or engine not in ("custom", "react_v1"):
+                # Compatible rollback reads future mappings but never substitutes
+                # a custom turn for a pinned engine unavailable in this baseline.
+                raise ExecutionDisabled("Captured specialist engine is unavailable")
+            if engine == "react_v1":
+                if stage not in PREREQUISITES:
+                    raise ExecutionDisabled("Captured specialist engine is unavailable")
+                self.database.require_local_react()
+            if receipt == "interrupted":
+                raise Conflict("Interrupted step requires a new idempotency key")
+            if receipt == "pending" and state["active_steps"].get(stage) != key:
+                raise Conflict("Step key is already assigned to another stage")
+            if inv["status"] not in EXECUTION_ACTIVE:
+                return None
+            if len(state["agent_steps"]) >= 64:
+                raise LimitReached("Investigation step limit reached")
+            old_key = state["active_steps"].get(stage)
+            old = c.execute(
+                """SELECT expires_at>clock_timestamp() AS live, status FROM
+                sb_stage_executions WHERE investigation_id=%s AND stage=%s""",
+                (investigation_id, stage),
+            ).fetchone()
+            if old and old["status"] == "running" and old["live"]:
+                raise Conflict("Stage already has an active lease")
+            if old_key and state["agent_steps"].get(old_key) == "pending":
+                # Do not turn a browser retry into another billable network action.
+                if old_key == key:
+                    raise Conflict("Interrupted step requires a new idempotency key")
+                state["agent_steps"][old_key] = "interrupted"
+            lease = self._acquire_stage(
+                c, session_id, investigation_id, stage, "agent_stage_" + stage
+            )
+            if lease.status == "completed":
+                return None
+            state["agent_steps"][key] = "pending"
+            state["active_steps"][stage] = key
+            canonical_json(state, maximum=32768)
+            c.execute(
+                "UPDATE sb_investigations SET state=%s WHERE id=%s",
+                (Jsonb(state), investigation_id),
+            )
+            return lease
+
+    def end_agent_step(self, session_id, lease, key, update):
+        with self.database.transaction() as c:
+            inv = self._owned(c, session_id, lease.investigation_id)
+            row = c.execute(
+                """SELECT * FROM sb_stage_executions WHERE investigation_id=%s
+                AND stage=%s AND lease_token=%s AND fence=%s FOR UPDATE""",
+                (lease.investigation_id, lease.stage, lease.lease_token, lease.fence),
+            ).fetchone()
+            if not row:
+                raise Conflict("Execution lease is stale or unavailable")
+            if row["status"] == "running":
+                self._fence(c, session_id, lease)
+                c.execute(
+                    """UPDATE sb_stage_executions SET expires_at=clock_timestamp()
+                    WHERE investigation_id=%s AND stage=%s""",
+                    (lease.investigation_id, lease.stage),
+                )
+                c.execute(
+                    "UPDATE sb_investigations SET status='awaiting_stage' WHERE id=%s",
+                    (lease.investigation_id,),
+                )
+            state = decoded(m.WorkflowState, inv["state"]).model_dump(mode="json")
+            if state["active_steps"].get(lease.stage) != key:
+                raise Conflict("Step receipt does not match execution")
+            state["agent_steps"][key] = "completed"
+            state["public_updates"][lease.stage] = update[:1000]
+            canonical_json(state, maximum=32768)
+            c.execute(
+                "UPDATE sb_investigations SET state=%s WHERE id=%s",
+                (Jsonb(state), lease.investigation_id),
+            )
+
+    def execution_snapshot(self, session_id, investigation_id):
+        """Owned host read of existing records, not a second ledger or model tool."""
+        with self.database.transaction() as c:
+            self._owned(c, session_id, investigation_id, lock=False)
+            evidence = c.execute(
+                """SELECT * FROM sb_evidence WHERE investigation_id=%s
+                ORDER BY recorded_at, id LIMIT 512""",
+                (investigation_id,),
+            ).fetchall()
+            tools = c.execute(
+                """SELECT * FROM sb_tool_executions WHERE investigation_id=%s
+                ORDER BY started_at, id LIMIT 100""",
+                (investigation_id,),
+            ).fetchall()
+            return (
+                tuple(decoded(m.Evidence, r) for r in evidence),
+                tuple(decoded(m.ToolExecution, r) for r in tools),
+            )
+
+    def read_review(self, session_id, investigation_id):
+        with self.database.transaction() as c:
+            self._owned(c, session_id, investigation_id, lock=False)
+            draft = c.execute(
+                "SELECT draft FROM sb_review_drafts WHERE investigation_id=%s",
+                (investigation_id,),
+            ).fetchone()
+            review = c.execute(
+                "SELECT * FROM sb_reviews WHERE investigation_id=%s",
+                (investigation_id,),
+            ).fetchone()
+            return {
+                "draft": draft["draft"] if draft else None,
+                "review": decoded(m.ReviewDecision, review) if review else None,
+            }
+
+    def stop_agent_run(self, session_id, lease, explanation, *, environment_blocked):
+        """A bounded execution failure never becomes a verified finding or draft."""
+        behavior = (
+            "environment_blocked" if environment_blocked else "insufficient_evidence"
+        )
+        with self.database.transaction() as c:
+            inv = self._fence(c, session_id, lease)
+            state = decoded(m.WorkflowState, inv["state"]).model_dump(mode="json")
+            state["result"] = {
+                "behavior": behavior,
+                "cause": "unknown",
+                "explanation": explanation,
+                "completed_specialists": list(state["stage_outputs"]),
+                "incomplete_stage": lease.stage,
+            }
+            canonical_json(state, maximum=32768)
+            c.execute(
+                """UPDATE sb_stage_executions SET status='failed' WHERE
+                investigation_id=%s AND stage=%s""",
+                (lease.investigation_id, lease.stage),
+            )
+            c.execute(
+                """UPDATE sb_investigations SET status=%s, state=%s, findings=%s
+                WHERE id=%s""",
+                (
+                    "environment_blocked" if environment_blocked else "completed",
+                    Jsonb(state),
+                    Jsonb({"behavior": behavior, "cause": "unknown"}),
+                    lease.investigation_id,
+                ),
+            )
+            self._event(
+                c, lease.investigation_id, lease.stage, "error", {"detail": explanation}
+            )
+            self._event(
+                c, lease.investigation_id, "coordinator", "investigation_completed", {}
+            )
+
     def renew_stage(self, session_id: UUID, lease: m.Lease) -> m.Lease:
         with self.database.transaction() as c:
             self._fence(c, session_id, lease)
@@ -363,7 +570,12 @@ class Store:
             return decoded(m.Lease, {k: row[k] for k in m.Lease.model_fields})
 
     def complete_stage(
-        self, session_id: UUID, lease: m.Lease, summary: m.StageSummary
+        self,
+        session_id: UUID,
+        lease: m.Lease,
+        summary: m.StageSummary,
+        *,
+        step_key=None,
     ) -> m.Investigation:
         digest = content_hash(summary.model_dump(mode="json"))
         with self.database.transaction() as c:
@@ -384,6 +596,14 @@ class Store:
             self._fence(c, session_id, lease)
             self._citations(c, lease.investigation_id, summary.evidence_ids)
             state = inv["state"]
+            if step_key is not None:
+                if (
+                    state["active_steps"].get(lease.stage) != step_key
+                    or state["agent_steps"].get(step_key) != "pending"
+                ):
+                    raise Conflict("Step receipt does not match stage completion")
+                state["agent_steps"][step_key] = "completed"
+                state["public_updates"][lease.stage] = summary.explanation[:1000]
             state["stage_outputs"][lease.stage] = summary.model_dump(mode="json")
             canonical_json(state, maximum=32768)
             decoded(m.WorkflowState, state)
@@ -437,6 +657,8 @@ class Store:
         lease: m.Lease,
         summary: m.StageSummary,
         findings: m.Findings | None = None,
+        *,
+        result: dict | None = None,
     ):
         """Persist host-supplied completion without inferring a finding."""
         if lease.stage not in ("verification", "verification_recheck"):
@@ -447,6 +669,7 @@ class Store:
             {
                 "summary": summary.model_dump(mode="json"),
                 "findings": findings.model_dump(mode="json") if findings else None,
+                "result": result,
             }
         )
         with self.database.transaction() as c:
@@ -467,6 +690,8 @@ class Store:
             self._citations(c, lease.investigation_id, summary.evidence_ids)
             state = inv["state"]
             state["stage_outputs"][lease.stage] = summary.model_dump(mode="json")
+            if result is not None:
+                state["result"] = result
             canonical_json(state, maximum=32768)
             c.execute(
                 """UPDATE sb_stage_executions SET status='completed', output_hash=%s
@@ -857,6 +1082,9 @@ class Store:
         draft: m.EscalationDraft,
         findings: m.Findings,
         assertion_id: UUID,
+        *,
+        summary: m.StageSummary | None = None,
+        result: dict | None = None,
     ) -> None:
         if (
             lease.stage not in ("verification", "verification_recheck")
@@ -888,9 +1116,14 @@ class Store:
                     "Draft must cite the current independently verified evidence"
                 )
             state = inv["state"]
-            state["stage_outputs"][lease.stage] = m.StageSummary(
-                evidence_ids=draft.evidence_ids
+            state["stage_outputs"][lease.stage] = (
+                summary or m.StageSummary(evidence_ids=draft.evidence_ids)
             ).model_dump(mode="json")
+            if summary:
+                self._citations(c, lease.investigation_id, summary.evidence_ids)
+            if result is not None:
+                state["result"] = result
+            canonical_json(state, maximum=32768)
             c.execute(
                 """INSERT INTO sb_review_drafts(investigation_id, draft,
                 assertion_id) VALUES (%s, %s, %s)""",

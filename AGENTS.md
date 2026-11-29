@@ -8,9 +8,44 @@ requests run with PowerShell after the original local reports.
 Both annotated release tags are published and their peeled targets were verified
 on 2026-11-23.
 Milestones 2A and 2B are complete, committed, pushed and deployed per the participant.
-The current assignment is **Milestone 2C only**: PostgreSQL investigation state,
-anonymous ownership, immutable evidence, timeline, leases, budgets and review
-foundations. No LLM agents, orchestration or automatic behavioral findings yet.
+Milestone 2C is committed and deployed with Neon migrations applied and its APIs
+verified, per the participant. The current assignment is **Milestone 3A only**:
+genuine four-agent LangGraph backend, provider adapter, bounded owned execution,
+independent verification and backend human review. No frontend or deployment.
+**Approved 2026-11-26: ReAct Phase 1 only.** Extract a guarded runtime and
+rollback-compatible state reader; custom execution remains the production default.
+Do not activate ReAct selection or new engine-field persistence. Hosted duration
+and continuation proof remain activation gates. No paid calls, deployment or
+Phase 2 Support integration is authorized. Stop after Phase 1 for review.
+**Approved 2026-11-27: Phase 2 supersedes the Phase 1 stop for local work only.**
+Integrate ReAct Support into the real coordinator behind an explicit local
+evaluation gate. Only a newly created, isolated local schema may persist captured
+engine mappings. Custom remains the deployed/default engine; no hosted activation,
+paid calls, other-specialist migration, frontend, commit/push/deploy or Phase 3.
+Record `docs/REACT_PHASE_2_RESULTS.md`, then stop for review.
+**Approved 2026-11-27: Phase 3 supersedes the Phase 2 stop for local work only.**
+Integrate Repository ReAct alongside gated Support, reusing the existing local
+scope and shared lifecycle. Reproduction/Verifier remain custom. No hosted mapping
+writes, paid calls, budget increases, frontend, commit/push/deploy or Phase 4.
+Record `docs/REACT_PHASE_3_RESULTS.md` and stop for review.
+**Approved 2026-11-27: Phase 4 supersedes the Phase 3 stop for local work only.**
+Integrate Reproduction and its existing coordinator-requested follow-up using the
+same local gate, shared runtime, captured engine and budgets. Support/Repository
+may remain locally native; Verifier and hosted execution remain custom. No paid
+calls, frontend, protected-data changes, commit/push/deploy or Phase 5. Record
+`docs/REACT_PHASE_4_RESULTS.md` and stop for review.
+**Approved 2026-11-27: Phase 5 supersedes the Phase 4 stop for local work only.**
+Integrate the Evidence Verifier and recheck through the same gated runtime and
+coordinator. Preserve original host verification, explicit final fresh replay,
+one challenge, human approval and shared budgets. All four roles may be locally
+native; production remains custom-only. No paid calls, hosted writes, frontend,
+commit/push/deploy or Phase 6. Record `docs/REACT_PHASE_5_RESULTS.md` for review.
+**Approved 2026-11-27: Phase 6 evaluation preparation only.** Reuse the existing
+API, local gate and disposable infrastructure to prepare bounded four-ReAct cases
+and sanitized artifacts. Controlled/offline and isolated PostgreSQL checks are
+authorized; paid calls remain prohibited until explicit approval of one bounded
+live run. Production stays custom-only. No frontend, hosted database access,
+commit/push/deploy or later phase. Record `docs/REACT_PHASE_6_PREPARATION.md`.
 The release/history/tool-access requirements
 below incorporate the owner's synthetic-environment decisions. This is internal
 development documentation and must never be exposed by runtime investigation tools.
@@ -96,7 +131,7 @@ SupportBridge is an **AI regression investigator for customer-reported defects**
 - 2C session bootstrap is `POST /svc/api/sessions`; only a random HTTP-only credential cookie authenticates ownership. Persist its hash, use fixed expiry, Secure in HTTPS production and SameSite Strict. Require configured `PUBLIC_APP_ORIGIN` on writes; never authorize from browser-supplied owner IDs. No credential values in JSON/errors/timelines.
 - `backend/storage/execution.py` binds existing tools to a leased, session-owned investigation and records actual invocation/result/evidence. Expose only its registry to future models; its quote wrapper accepts exactly release/subtotal/discount and always binds PostgreSQL reservation. Do not expose the unbudgeted 2B primitive, database, lease, session or callback arguments.
 - Leases are durable per stage, fenced by random token plus increasing generation; expiry permits recovery, not stale writes. Idempotency keys cannot change inputs. Interrupted HTTP attempts remain consumed and are not automatically dispatched again: inspect the persisted execution and use a new bounded attempt when appropriate. Concurrent support/repository state merges and event sequence assignment are transactional.
-- Evidence/events/drafts/reviews/escalations are immutable in SQL. Canonical JSON hashing preserves raw results. Validate citations against the owned investigation, bound payloads and reject credentials/private reasoning keys. Independent assertions are trusted-host-only; this milestone does not implement the oracle/verifier gate. Review readiness requires current verification-stage replay evidence and a host assertion; final approval/rejection is explicit and at most one escalation is stored.
+- Evidence/events/drafts/reviews/escalations are immutable in SQL. Canonical JSON hashing preserves raw results. Validate citations against the owned investigation, bound payloads and reject credentials/private reasoning keys. Independent assertions are trusted-host-only; Milestone 3A adds the independent oracle/verifier gate. Review readiness requires current verification-stage replay evidence and a host assertion; final approval/rejection is explicit and at most one escalation is stored.
 
 ## 7. Environment variables, model adapter and secrets
 
@@ -119,5 +154,8 @@ SupportBridge is an **AI regression investigator for customer-reported defects**
 - Add pytest for checkout variants, independent oracle, thresholds and missing-input behaviors; relevant frontend tests for UI changes; lint and type checks as configured.
 - Evaluate positive regression, healthy control, incomplete evidence, unavailable API, stale policy, malicious ticket instructions, denied write operation, session isolation, repeated approval and model budget exhaustion.
 - For every change, report which commands/tests were **actually executed**, output summaries, failures, security considerations and deployment status. Never claim a tool call, test or deployment succeeded unless verified.
-- **Current assignment: Milestone 2C only.** Implement PostgreSQL storage, strict lifecycle/state contracts, anonymous sessions, immutable evidence/timeline, fenced stages, atomic experiment/model accounting, quotas, review storage, trusted recording context and the minimal session/investigation read/create API. Keep checkout, oracle, manifest, corpus and technical tool behavior intact. Synchronize psycopg runtime pins. Test PostgreSQL concurrency when available and distinguish genuine database checks from mocks. Document actual results and provider setup in `docs/MILESTONE_2C_RESULTS.md`; no hosted service provisioning/account changes. No LLMs, LangGraph, prompts, fabricated `/step`, public tool/evidence insertion or approval API, frontend, automatic findings, commit/push/deploy/tag changes or Milestone 3. Stop for human review.
-- Deferred: test lexical paraphrases such as "double charged" during Milestone 3 integration; lexical search has no stemming/semantic recall. Consider capture/authorization amount semantics in a later validation pass. Future verifier must independently challenge and replay evidence; real agents must select tools and revise hypotheses from observations. Do not redesign search/payment rules in 2C. Refresh active milestone-status wording after human commits without rewriting historical reports.
+- **Current assignment: Milestone 3A, ReAct Phase 6 evaluation preparation only.** Reuse 2C PostgreSQL, `ExecutionContext`, leases, immutable evidence and reservations. Preserve four distinct model-powered specialists with Python-enforced role allowlists, genuine LangGraph routing and a single bounded follow-up/recheck. Support and repository work remain independent; reproduction receives both handoffs. One HTTP step invokes one bounded specialist. The custom engine performs one model turn; an approved ReAct engine may perform multiple reserved model/tool turns within the same request deadline. Each response permits at most three fully validated business-tool actions or one typed final submission. PostgreSQL evidence and receipts govern continuation; uncertain external actions are never replayed automatically. A safe yield ends the receipt with the stage incomplete; subsequent requests reconstruct owned evidence rather than checkpoint native messages. Persist concise progress and step receipts in existing state JSON; no second ledger/checkpointer, background worker or in-memory durability. Phase 5 integrated Verifier and recheck alongside locally gated Support/Repository/Reproduction; all four native roles remain local-only. Phase 6 prepares bounded evaluation through that infrastructure; no production ReAct or mapping writes are activated.
+- The centralized Gemini/LiteLLM adapter uses environment-only selection. The custom path retains native typed proposals and explicit `MODEL_ACTION_MODE=json` for incompatible gateways; the gated ReAct path uses approved native business tools and specialized final findings through `create_agent`. Both retain the same factory, strict validation, role permissions and reservations; never silently change provider, engine or calling mode. Reserve before every provider call, disable SDK retries and framework output repairs, preserve nullable observed token counts and never persist raw response thoughts/signatures. Missing selected credentials fail closed on AI execution without breaking health/checkout.
+- Verification findings are advisory. Its final `replay_request` is explicitly model-selected and dispatched through the same budgeted context. Only the host checks the actual HTTP response, immutable provenance, approved/effective/scoped policy sections, equivalent earlier-release comparison and original/replay agreement. The oracle remains outside all model tools/context. A supported code location must resolve to recorded SHA-pinned source; causation remains suspected or unknown. Persist a review draft only after the host assertion; approval/rejection requires the owner's cookie and same origin.
+- Do not edit applied migrations 001/002, historical checkout modules, oracle, manifest or tags. Preserve prior functionality. No external issue writes, frontend, hosted provisioning, commit/push/deploy or 3B. Run full regression, real isolated PostgreSQL/concurrency tests, lint/format/dependency checks, both import layouts and Git-free export checks. Phase 6 preparation prohibits paid integration calls even when credentials exist; live evaluation requires explicit authorization of a bounded run. Preserve the historical Phase 5 report and record preparation results in `docs/REACT_PHASE_6_PREPARATION.md`. Stop for review.
+- Deferred: test lexical paraphrases such as "double charged" during Milestone 3 integration; lexical search has no stemming/semantic recall. Consider capture/authorization amount semantics in a later validation pass. The verifier must independently challenge and replay evidence; real agents select tools and revise hypotheses from observations. Do not redesign search/payment rules in 3A. Refresh active milestone-status wording after human commits without rewriting historical reports.

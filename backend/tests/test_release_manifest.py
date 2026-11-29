@@ -93,6 +93,10 @@ def test_manifest_releases_match_existing_static_dispatch(manifest: dict) -> Non
         "/svc/api/investigations/{investigation_id}",
         "/svc/api/investigations/{investigation_id}/events",
         "/svc/api/investigations/{investigation_id}/evidence/{evidence_id}",
+        "/svc/api/investigations/{investigation_id}/step",
+        "/svc/api/investigations/{investigation_id}/review",
+        "/svc/api/investigations/{investigation_id}/approve",
+        "/svc/api/investigations/{investigation_id}/reject",
     }
 
 

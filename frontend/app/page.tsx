@@ -1,38 +1,83 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import { getHealth, type Health } from "@/lib/health";
-
-type State = { kind: "loading" } | { kind: "ready"; health: Health } | { kind: "error" };
+import { Shell } from "@/components/shell";
+import StartInvestigation from "@/components/start-investigation";
 
 export default function Home() {
-  const [state, setState] = useState<State>({ kind: "loading" });
-
-  useEffect(() => {
-    let active = true;
-    getHealth().then(
-      (health) => { if (active) setState({ kind: "ready", health }); },
-      () => { if (active) setState({ kind: "error" }); },
-    );
-    return () => { active = false; };
-  }, []);
-
   return (
-    <main className="mx-auto max-w-2xl px-6 py-16 text-slate-900">
-      <h1 className="text-3xl font-semibold">SupportBridge</h1>
-      <p className="mt-3 text-base">Milestone 1A: frontend and Python API connection.</p>
-      <section className="mt-8 rounded border border-slate-300 p-5" aria-labelledby="health-title">
-        <h2 id="health-title" className="text-lg font-semibold">Backend health</h2>
-        <div role="status" aria-live="polite" className="mt-3">
-          {state.kind === "loading" && <p>Checking Python API…</p>}
-          {state.kind === "ready" && (
-            <><p>Python API connected.</p><pre className="mt-3 overflow-auto text-sm">{JSON.stringify(state.health, null, 2)}</pre></>
-          )}
-          {state.kind === "error" && (
-            <p>Python API unavailable or returned an invalid response. Check the backend and reload to retry.</p>
-          )}
+    <Shell>
+      <main id="main" className="workspace home-workspace">
+        <div className="page-intro">
+          <div className="eyebrow">SUPPORT → ENGINEERING</div>
+          <h1>
+            From reported symptom
+            <br />
+            to reproducible evidence.
+          </h1>
+          <p className="intro-description">
+            A focused team of AI investigators connects customer context,
+            <br className="desktop-break" /> source history and real checkout
+            experiments. You make the final call.
+          </p>
         </div>
-      </section>
-    </main>
+        <div className="start-layout">
+          <div>
+            <StartInvestigation />
+          </div>
+          <aside className="start-aside">
+            <span className="eyebrow">THE INVESTIGATION WORKFLOW</span>
+            <h2>
+              Four perspectives.
+              <br />
+              One defensible handoff.
+            </h2>
+            <ol className="workflow-preview">
+              {[
+                [
+                  "01",
+                  "Support Investigator",
+                  "Retrieves tickets, payment records and applicable policy.",
+                ],
+                [
+                  "02",
+                  "Repository Investigator",
+                  "Examines read-only, release-pinned source and history.",
+                ],
+                [
+                  "03",
+                  "Reproduction Agent",
+                  "Chooses and executes real checkout API experiments.",
+                ],
+                [
+                  "04",
+                  "Evidence Verifier",
+                  "Challenges claims and independently checks a fresh replay.",
+                ],
+              ].map(([number, title, description]) => (
+                <li key={number}>
+                  <span className="workflow-number">{number}</span>
+                  <div>
+                    <h3>{title}</h3>
+                    <p>{description}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <div className="human-gate">
+              <span aria-hidden="true">◇</span>
+              <div>
+                <strong>Human approval is the final gate.</strong>
+                <p>
+                  A verified draft becomes a synthetic engineering case only
+                  after your review.
+                </p>
+              </div>
+            </div>
+            <p className="aside-footnote">
+              This describes the workflow. No investigation has executed on this
+              page. Models select their own permitted tools and arguments.
+            </p>
+          </aside>
+        </div>
+      </main>
+    </Shell>
   );
 }
