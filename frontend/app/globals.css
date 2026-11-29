@@ -1469,3 +1469,56 @@ dd {
     scroll-behavior: auto !important;
   }
 }
+
+/* Final case presentation reuses the existing panel and evidence styles. */
+.case-section {
+  margin: 18px 0;
+}
+.case-section h4 {
+  margin-bottom: 7px;
+}
+.case-section p,
+.case-section li {
+  overflow-wrap: anywhere;
+}
+.case-section ul {
+  padding-left: 20px;
+}
+.evidence-group {
+  margin-top: 24px;
+}
+.evidence-group h3 {
+  font-size: 14px;
+}
+.evidence-description {
+  font-size: 12px;
+  line-height: 1.6;
+}
+.execution-records {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.execution-records > summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-weight: 600;
+}
+.execution-records > p {
+  margin-top: 10px;
+}
+.review-draft {
+  min-width: 0;
+}
+.review-draft .source-location,
+.case-section td {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .review-draft {
+    padding: 14px;
+  }
+  .evidence-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

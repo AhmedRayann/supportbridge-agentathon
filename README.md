@@ -2,7 +2,8 @@
 
 **Four AI investigators turn a customer-reported checkout problem into an evidence-backed engineering handoff.**
 
-Built for SSI Agent-A-Thon 2026, SupportBridge combines four LangChain ReAct
+Built for commerce support and engineering teams at SSI Agent-A-Thon 2026,
+SupportBridge combines four LangChain ReAct
 specialists with a deterministic LangGraph coordinator. Agents gather support
 context, inspect pinned GitHub source, choose real checkout HTTP experiments and
 independently challenge the findings. A Python host verifies the result before a
@@ -12,29 +13,28 @@ The checkout application, customer incidents, policies and payment records are
 **synthetic**. GitHub source reads and checkout API executions are real. Agents
 cannot modify code, process payments or create external issues.
 
-## Verified status
+## Hosted acceptance
 
-A real local Sonnet 5.5 evaluation through the organizer's LiteLLM gateway passed
-on **2026-11-29**:
+The participant confirmed a successful end-to-end investigation on
+[Vercel](https://supportbridge-agentathon.vercel.app/), reported **2026-11-30**:
 
 | Measurement | Observed result |
 | --- | --- |
-| Specialists completed | All four |
-| Model calls | 10 of an explicitly configured 20-call allowance |
-| Checkout experiments | 5 of 8 allowed attempts |
-| Independent host outcome | `verified_regression`; selected final replay accepted |
-| Workflow state | `awaiting_review` |
+| Specialists completed | All four ReAct agents, LiteLLM Sonnet 5.5 |
+| Model reservations | 9 of 10 |
+| Checkout experiments | 4 of 8 |
+| Recorded evidence / activity events | 36 / 122 |
+| Independent host outcome | `verified_regression`; selected fresh replay accepted |
+| Human review | Approved; internal synthetic engineering case saved in Neon |
+| Final investigation state | `completed` |
 
-Execution and diagnosis both succeeded. The run reached human review; it did not
-automatically approve a case. This is one successful local regression evaluation,
-not proof of general reliability or hosted execution.
-
-**Hosted ReAct deployment is pending.** The existing
-[Vercel deployment](https://supportbridge-agentathon.vercel.app/) provides the
-deployed foundation; the new investigation workspace and four-ReAct workflow
-still require release and hosted acceptance. Custom execution remains the default
-and fallback. Live ReAct acceptance is local; hosted execution remains disabled
-by default.
+**Paid AI execution is currently paused by the owner** (`AI_RUNS_ENABLED=false`).
+The public workspace remains accessible; existing investigations belong to their
+original anonymous browser session. A shared investigation URL does not grant
+access, and expired sessions cannot recover another session's records. See the
+[demo walkthrough](docs/DEMO_WALKTHROUGH.md) for an authorized demonstration and
+submission checklist. This accepted run demonstrates feasibility, not general
+model reliability or unrestricted repository support.
 
 ## What the application does
 
@@ -149,7 +149,7 @@ $env:LITELLM_MODEL = '<EXACT_ORGANIZER_MODEL_ALIAS>'
 ```
 
 The configuration check makes no provider call and does not establish gateway
-access. The successful local run used the configured alias `claude-sonnet-5-5`.
+access. The accepted local and hosted runs used the configured alias `claude-sonnet-5-5`.
 Gemini uses the same evaluator with `MODEL_PROVIDER=gemini`, `GEMINI_MODEL` and
 `GEMINI_API_KEY`; native mode is required for both paths.
 
@@ -176,15 +176,24 @@ the packaged Certifi CA bundle when unset, preserving an explicit operator value
 This supplies trust roots for `sslrootcert=system` without changing the database
 URL or relaxing `sslmode=verify-full` and `channel_binding=require`.
 
-The initial compatible baseline must retain `AI_RUNS_ENABLED=false` and all four
-specialist engines set to `custom`. Verify actual deployment settings: defaults
-do not override existing environment variables. Hosted ReAct authorization is
-disabled by default. A separate server-only opt-in requires production Vercel
-context, the canonical app/sandbox origin, pinned PostgreSQL host/database and
-certificate-verified TLS. This implementation has not been activated or verified
-on Vercel. Activation requires owner review and verification of hosted duration,
-cookies and cross-request continuation. The application's 105-second ceiling
-does not configure Vercel's function duration.
+Code defaults remain `custom` for all four engines, with AI and hosted ReAct
+disabled. Deliberate hosted activation is server-only: `HOSTED_REACT_ENABLED`,
+exact `HOSTED_REACT_DATABASE_HOST` / `HOSTED_REACT_DATABASE_NAME` pins, production
+Vercel context, the canonical `PUBLIC_APP_ORIGIN` / `SANDBOX_API_BASE_URL`, native
+model mode and verified PostgreSQL TLS are required. Only the approved persistent
+`public` schema is allowed. New native investigations capture `react_v1` in all
+four `SUPPORT_`, `REPOSITORY_`, `REPRODUCTION_` and `VERIFICATION_SPECIALIST_ENGINE`
+settings. Captured mappings are preserved; revoking authorization blocks execution
+without changing engines or blocking owned reads. The compatible custom reader
+and engine remain available for rollback.
+
+The owner confirmed Vercel Fluid Compute's **300-second maximum**. The application
+still bounds a step to 105 seconds with internal headroom. Clean yields continue
+through later requests and durable evidence; uncertain calls are consumed and
+never automatically replayed. One hosted success does not establish reliability
+under all latency, restart or concurrency conditions. Keep paid execution paused
+until a deliberate owner-authorized demonstration; this release does not change
+production environment settings.
 
 Model and database credentials must never use `NEXT_PUBLIC_*`, enter Git or
 appear in browser responses. The default shared budget is ten model calls
@@ -194,4 +203,5 @@ for escalation; agents never fix code or write to GitHub/Jira.
 
 The demo investigates a bounded synthetic checkout scenario. It does not provide
 general repository debugging, real customer/payment integrations or automatic
-remediation. Hosted end-to-end acceptance remains outstanding.
+remediation. Source causation remains suspected; the duplicate-payment allegation
+was not verified. Approval creates an internal case, not a GitHub or Jira issue.

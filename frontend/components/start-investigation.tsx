@@ -11,7 +11,7 @@ import {
 
 // A customer allegation from the public synthetic demo, never an investigation result.
 export const sampleComplaint =
-  "The demo store cart showed $110.00 of merchandise and SAVE15 at 15%. The confirmation total was $101.00. Our buyer says the bank app shows two entries and thinks the payment was duplicated. We expected a lower amount after the promotion. The merchant console shows checkout v1.1. Order ORD-4101.";
+  "I applied SAVE15 at checkout, but the final amount seems higher than expected. I also noticed two payment entries in my banking app. Could you please investigate?";
 const subscribe = (notify: () => void) => {
   window.addEventListener("storage", notify);
   return () => window.removeEventListener("storage", notify);

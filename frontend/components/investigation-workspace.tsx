@@ -17,8 +17,8 @@ import {
   Badge,
   BudgetStrip,
   CheckoutComparison,
-  Empty,
   EvidenceRecord,
+  EvidenceExplorer,
   Handoffs,
   VerificationPanel,
 } from "./investigation-views";
@@ -352,51 +352,12 @@ export default function InvestigationWorkspace({ id }: { id: string }) {
         />
       )}
       {tab === "evidence" && (
-        <section className="panel">
-          <div className="panel-heading">
-            <h2>Evidence explorer</h2>
-            <Badge>{evidenceIds.length} recorded references</Badge>
-          </div>
-          <p className="muted">
-            Original owned records. Source IDs identify business records;
-            evidence UUIDs identify immutable investigation citations.
-          </p>
-          {!evidenceIds.length && (
-            <Empty
-              title="No evidence recorded"
-              description="Evidence is retrieved through the real specialist tools."
-            />
-          )}
-          <div className="evidence-grid">
-            {evidenceIds.map((uuid) => {
-              const event = events.find(
-                (e) =>
-                  e.event_type === "evidence_recorded" &&
-                  e.evidence_ids.includes(uuid),
-              );
-              return (
-                <button
-                  className="evidence-item"
-                  key={uuid}
-                  onClick={() => selectEvidence(uuid)}
-                >
-                  <span className="eyebrow">
-                    {humanize(
-                      evidence[uuid]?.category ||
-                        text(event?.payload.category) ||
-                        "recorded citation",
-                    )}
-                  </span>
-                  <strong>
-                    {evidence[uuid]?.source_id || "Inspect original record"}
-                  </strong>
-                  <span className="mono">{uuid}</span>
-                  <span className="source-link">Open evidence ↗</span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
+        <EvidenceExplorer
+          ids={evidenceIds}
+          evidence={evidence}
+          events={events}
+          onSelect={selectEvidence}
+        />
       )}
       {tab === "review" && (
         <VerificationPanel

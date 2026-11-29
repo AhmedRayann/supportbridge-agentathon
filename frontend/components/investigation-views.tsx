@@ -613,7 +613,7 @@ export function EvidenceRecord({ evidence: e }: { evidence: Evidence }) {
     <div className="evidence-record">
       <div className="panel-heading">
         <Badge tone={e.trust === "host_assertion" ? "success" : "neutral"}>
-          {humanize(e.category)}
+          {evidenceDescriptions[e.category]?.[0] || humanize(e.category)}
         </Badge>
         <span className="muted">
           {e.trust === "host_assertion"
@@ -622,6 +622,14 @@ export function EvidenceRecord({ evidence: e }: { evidence: Evidence }) {
         </span>
       </div>
       <h3>{e.source_id}</h3>
+      {evidenceDescriptions[e.category] && (
+        <p className="muted evidence-description">
+          {evidenceDescriptions[e.category][1]}
+        </p>
+      )}
+      {e.execution_id && (
+        <p className="mono muted">Tool execution ID: {e.execution_id}</p>
+      )}
       {e.category === "support_ticket" && (
         <>
           <h4>{text(p.title)}</h4>
@@ -755,6 +763,333 @@ export function EvidenceRecord({ evidence: e }: { evidence: Evidence }) {
   );
 }
 
+const evidenceDescriptions: Record<string, [string, string]> = {
+  checkout_observation: [
+    "Checkout HTTP observation",
+    "Original sandbox request and response; not a payment capture.",
+  ],
+  tool_result: [
+    "Tool execution record",
+    "Execution envelope. One tool call may produce several evidence records; this is not an additional experiment.",
+  ],
+  github_source: [
+    "GitHub source snapshot",
+    "Read-only source at a pinned commit.",
+  ],
+  github_comparison: [
+    "GitHub source comparison",
+    "Comparison of two genuine pinned source snapshots.",
+  ],
+  policy_section: [
+    "Policy evidence",
+    "A retrieved policy section; approval and applicability must be verified.",
+  ],
+  payment_event: [
+    "Recorded payment event",
+    "Ledger evidence; an authorization and a capture are different events.",
+  ],
+  support_ticket: [
+    "Customer support evidence",
+    "A customer report, not an established diagnosis.",
+  ],
+  verified_assertion: [
+    "Independent host assertion",
+    "Deterministic verification recorded by the host.",
+  ],
+};
+
+export function EvidenceExplorer({
+  ids,
+  evidence,
+  events,
+  onSelect,
+}: {
+  ids: string[];
+  evidence: Record<string, Evidence>;
+  events: ActivityEvent[];
+  onSelect: (id: string) => void;
+}) {
+  const category = (id: string) =>
+    evidence[id]?.category ||
+    text(
+      events.find(
+        (event) =>
+          event.event_type === "evidence_recorded" &&
+          event.evidence_ids.includes(id),
+      )?.payload.category,
+    ) ||
+    "recorded citation";
+  const groups = [
+    {
+      title: "Checkout HTTP observations",
+      matches: (c: string) => c === "checkout_observation",
+    },
+    {
+      title: "GitHub source evidence",
+      matches: (c: string) => c.startsWith("github_"),
+    },
+    {
+      title: "Policy evidence",
+      matches: (c: string) => c === "policy_section",
+    },
+    {
+      title: "Support, payment & host evidence",
+      matches: (c: string) =>
+        c !== "tool_result" &&
+        c !== "checkout_observation" &&
+        c !== "policy_section" &&
+        !c.startsWith("github_"),
+    },
+    {
+      title: "Tool execution records",
+      matches: (c: string) => c === "tool_result",
+    },
+  ];
+  function cards(references: string[]) {
+    return (
+      <div className="evidence-grid">
+        {references.map((id) => {
+          const kind = category(id);
+          const [label, description] = evidenceDescriptions[kind] || [
+            humanize(kind),
+            "Original immutable evidence record.",
+          ];
+          return (
+            <button
+              className="evidence-item"
+              key={id}
+              onClick={() => onSelect(id)}
+            >
+              <span className="eyebrow">{label}</span>
+              <strong>
+                {evidence[id]?.source_id || "Inspect original record"}
+              </strong>
+              <span className="muted evidence-description">{description}</span>
+              <span className="mono">{id}</span>
+              <span className="source-link">Open evidence</span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+  return (
+    <section className="panel" aria-labelledby="explorer-title">
+      <div className="panel-heading">
+        <h2 id="explorer-title">Evidence explorer</h2>
+        <Badge>{ids.length} recorded references</Badge>
+      </div>
+      <p className="muted">
+        Source IDs identify business records; evidence UUIDs identify immutable
+        citations. Execution envelopes and structured observations can describe
+        the same tool call. Both records remain available.
+      </p>
+      {!ids.length && (
+        <Empty
+          title="No evidence recorded"
+          description="Evidence is retrieved through the real specialist tools."
+        />
+      )}
+      {groups.map((group) => {
+        const references = ids.filter((id) => group.matches(category(id)));
+        if (!references.length) return null;
+        return group.title === "Tool execution records" ? (
+          <details className="execution-records" key={group.title}>
+            <summary>
+              {group.title} ({references.length})
+            </summary>
+            <p className="muted">
+              Separate evidence IDs preserve the original tool envelopes. Expand
+              to inspect them without counting them as extra checkout attempts.
+            </p>
+            {cards(references)}
+          </details>
+        ) : (
+          <div className="evidence-group" key={group.title}>
+            <h3>
+              {group.title} <span className="muted">({references.length})</span>
+            </h3>
+            {cards(references)}
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
+export function EngineeringCaseSummary({
+  investigation: i,
+  review,
+  onSelect,
+}: {
+  investigation: Investigation;
+  review: Review;
+  onSelect: (id: string) => void;
+}) {
+  if (!review.draft) return null;
+  const result = i.state.result;
+  const assessment = record(result?.agent_assessment);
+  const checks = Array.isArray(result?.checks) ? result.checks.map(record) : [];
+  const support = i.state.stage_outputs.support?.details;
+  const limitations = [
+    ...new Set([
+      ...strings(assessment.limitations),
+      ...strings(support?.limitations),
+    ]),
+  ];
+  const amount = (value: unknown) =>
+    typeof value === "number" && Number.isSafeInteger(value)
+      ? money(value)
+      : "Not recorded";
+  return (
+    <article className="review-draft" aria-label="Engineering case summary">
+      <span className="eyebrow">
+        {review.review?.decision === "approved"
+          ? "APPROVED ENGINEERING CASE"
+          : "ENGINEERING CASE DRAFT"}
+      </span>
+      <h3>{review.draft.title}</h3>
+      <p className="muted">
+        Verification status:{" "}
+        {i.findings ? humanize(i.findings.behavior) : "not recorded"}. Human
+        approval remains separate.
+      </p>
+      <div className="case-section">
+        <h4>Reported problem</h4>
+        <p>{i.complaint}</p>
+      </div>
+      <div className="case-section">
+        <h4>Verified finding</h4>
+        <p>
+          {text(result?.explanation) ||
+            "Structured host findings are unavailable. Inspect the original case details below."}
+        </p>
+      </div>
+      {checks.length > 0 && (
+        <div className="case-section">
+          <h4>Expected versus actual checkout behavior</h4>
+          <p className="muted">
+            Expectations below were recorded by the independent host, not
+            calculated by this page.
+          </p>
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tested release / input</th>
+                  <th>Expected total / shipping</th>
+                  <th>Actual total / shipping</th>
+                  <th>Evidence</th>
+                </tr>
+              </thead>
+              <tbody>
+                {checks.map((check, n) => {
+                  const request = record(check.request),
+                    actual = record(check.actual),
+                    expected = record(check.expected);
+                  return (
+                    <tr key={text(check.evidence_id) || n}>
+                      <td>
+                        <strong>
+                          {text(request.release) || "Unknown release"}
+                        </strong>
+                        <small>
+                          {amount(request.subtotal_cents)} subtotal /{" "}
+                          {typeof request.discount_percent === "number"
+                            ? `${request.discount_percent}% off`
+                            : "Discount not recorded"}
+                        </small>
+                      </td>
+                      <td>
+                        {amount(expected.total_cents)}
+                        <small>
+                          Shipping {amount(expected.shipping_cents)}
+                        </small>
+                      </td>
+                      <td>
+                        {amount(actual.total_cents)}
+                        <small>Shipping {amount(actual.shipping_cents)}</small>
+                      </td>
+                      <td>
+                        <EvidenceLinks
+                          ids={
+                            text(check.evidence_id)
+                              ? [text(check.evidence_id)]
+                              : []
+                          }
+                          onSelect={onSelect}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+      <div className="case-section">
+        <h4>Customer impact and scope</h4>
+        <p>
+          {i.findings?.behavior === "verified_regression"
+            ? "The recorded checkout discrepancy can affect what customers are quoted for the tested carts. It does not establish settlement amounts or customer-wide impact."
+            : "Impact remains limited to the recorded evidence and tested scope."}
+        </p>
+        {strings(assessment.tested_scope).length > 0 && (
+          <ul>
+            {strings(assessment.tested_scope).map((scope, n) => (
+              <li key={n}>{scope}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className="case-section">
+        <h4>Suspected source</h4>
+        {result?.suspected_location ? (
+          <SourceLocation
+            location={record(result.suspected_location)}
+            onSelect={onSelect}
+          />
+        ) : (
+          <p>No defensible source location recorded.</p>
+        )}
+      </div>
+      <div className="case-section">
+        <h4>Recommended engineering action</h4>
+        <p>
+          {text(assessment.next_action) ||
+            "No recommended engineering action recorded."}
+        </p>
+      </div>
+      <div className="case-section">
+        <h4>Uncertainties and payment allegation</h4>
+        <p>
+          Payment-entry allegations require separate payment evidence. A
+          checkout quote is not proof of an additional capture.
+        </p>
+        {limitations.length > 0 && (
+          <ul>
+            {limitations.map((limitation, n) => (
+              <li key={n}>{limitation}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className="case-section">
+        <h4>Supporting evidence</h4>
+        <EvidenceLinks ids={review.draft.evidence_ids} onSelect={onSelect} />
+      </div>
+      <details className="json-details">
+        <summary>Technical details / Raw evidence</summary>
+        <h4>Original engineering case description</h4>
+        <pre>{review.draft.description}</pre>
+        <JsonView value={review.draft} label="Machine-readable case payload" />
+        <JsonView value={result} label="Structured host findings" />
+      </details>
+    </article>
+  );
+}
+
 export function VerificationPanel({
   investigation: i,
   review,
@@ -844,7 +1179,7 @@ export function VerificationPanel({
           label="Host checks · actual and expected observations"
         />
       )}
-      {result?.suspected_location && (
+      {!review?.draft && result?.suspected_location && (
         <SourceLocation
           location={record(result.suspected_location)}
           onSelect={onSelect}
@@ -861,12 +1196,11 @@ export function VerificationPanel({
         </div>
       )}
       {review?.draft && (
-        <div className="review-draft">
-          <span className="eyebrow">ENGINEERING CASE DRAFT</span>
-          <h3>{review.draft.title}</h3>
-          <pre>{review.draft.description}</pre>
-          <EvidenceLinks ids={review.draft.evidence_ids} onSelect={onSelect} />
-        </div>
+        <EngineeringCaseSummary
+          investigation={i}
+          review={review}
+          onSelect={onSelect}
+        />
       )}
       {review?.review ? (
         <div className="notice success">

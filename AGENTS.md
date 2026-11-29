@@ -56,6 +56,18 @@ Captured engines must remain readable on rollback and must never be reinterprete
 Preserve all leases, budgets, tools, evidence, host verification and human approval.
 Do not activate public AI, change actual deployment settings, access production
 storage, make paid calls, commit, push or deploy. Stop for review after tests.
+**Owner clarification 2026-11-30: final hackathon polish and release.**
+The participant confirmed hosted four-ReAct Sonnet acceptance, independent fresh
+replay, human approval and internal case persistence, then disabled paid AI and
+redeployed. This assignment authorizes focused frontend polish, maintained public
+documentation, offline/disposable tests, selective commit/push and verification of
+the resulting Vercel release. It supersedes earlier milestone stop/deployment
+restrictions only within that scope. Do not enable AI, alter environment settings,
+make paid calls, create/advance/approve production investigations, change protected
+checkout/policy/oracle/history, or include excluded internal reports/artifacts.
+Production smoke checks are limited to pages/assets/health, session bootstrap and
+safe owned reads. Preserve the custom engine, captured mappings and all security,
+budget, lease, evidence and approval controls. Stop after the release report.
 The release/history/tool-access requirements
 below incorporate the owner's synthetic-environment decisions. This is internal
 development documentation and must never be exposed by runtime investigation tools.
