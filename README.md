@@ -33,7 +33,8 @@ not proof of general reliability or hosted execution.
 [Vercel deployment](https://supportbridge-agentathon.vercel.app/) provides the
 deployed foundation; the new investigation workspace and four-ReAct workflow
 still require release and hosted acceptance. Custom execution remains the default
-and fallback. ReAct is currently restricted to authorized local evaluation.
+and fallback. Live ReAct acceptance is local; hosted execution remains disabled
+by default.
 
 ## What the application does
 
@@ -173,10 +174,12 @@ secrets only on the server, a TLS-enabled PostgreSQL URL and the exact HTTPS
 The initial compatible baseline must retain `AI_RUNS_ENABLED=false` and all four
 specialist engines set to `custom`. Verify actual deployment settings: defaults
 do not override existing environment variables. Hosted ReAct authorization is
-closed in code. Opening it requires a separately reviewed change, a compatible
-rollback baseline and verification of Vercel duration, cookies and cross-request
-continuation. The application's 105-second ceiling does not configure Vercel's
-function duration.
+disabled by default. A separate server-only opt-in requires production Vercel
+context, the canonical app/sandbox origin, pinned PostgreSQL host/database and
+certificate-verified TLS. This implementation has not been activated or verified
+on Vercel. Activation requires owner review and verification of hosted duration,
+cookies and cross-request continuation. The application's 105-second ceiling
+does not configure Vercel's function duration.
 
 Model and database credentials must never use `NEXT_PUBLIC_*`, enter Git or
 appear in browser responses. The default shared budget is ten model calls

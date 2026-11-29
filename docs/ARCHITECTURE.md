@@ -105,11 +105,20 @@ attempts. The host accepted the selected final replay and verified the regressio
 the investigation reached human review. This demonstrates local execution and
 diagnosis, not broad model reliability or a deployed end-to-end workflow.
 
-**Hosted ReAct deployment remains pending.** Native engine selection currently
-requires the evaluator's fresh private local PostgreSQL scope. Hosted mapping
-writes and execution remain closed; production defaults remain custom. The
-baseline deployment must keep AI disabled until separately reviewed activation
-and hosted duration, cookie, continuation and rollback checks pass.
+**Hosted ReAct deployment remains pending.** Local execution requires the
+evaluator's fresh private PostgreSQL scope. A separate default-off hosted gate
+requires trusted backend opt-in, the approved production Vercel context and HTTPS
+origin, exact PostgreSQL host/database pins, certificate-verified TLS and the
+`public` schema. Connection overrides are denied. Authorization is checked before
+capturing mappings, resolving captured engines and claiming native stages.
+Captured mappings survive new-run configuration changes; revoked authorization
+blocks execution without blocking owned reads or substituting custom execution.
+The compatible reader/rollback baseline is
+`91d409f3224071f9599538c53f12965435ba8672`.
+
+Production defaults remain custom with AI disabled. The gate implementation does
+not activate a deployment. Actual hosted connectivity, function duration, cookies
+and continuation require separately reviewed acceptance.
 
 ## Source layout
 

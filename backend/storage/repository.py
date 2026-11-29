@@ -103,7 +103,7 @@ class Store:
             self.settings.verification_engine,
         ):
             # Reject incompatible storage before even opening a SQL transaction.
-            self.database.require_local_react()
+            self.database.require_react()
         operation_key(key)
         data = request.model_dump(mode="json")
         digest = content_hash(data)
@@ -150,7 +150,7 @@ class Store:
                 self.settings.reproduction_engine,
                 self.settings.verification_engine,
             ):
-                self.database.require_local_react()
+                self.database.require_react()
                 state = m.WorkflowState(
                     role_engines={
                         "support": self.settings.support_engine,
@@ -389,7 +389,7 @@ class Store:
         if engine != "custom":
             if stage not in PREREQUISITES:
                 raise ExecutionDisabled("Captured specialist engine is unavailable")
-            self.database.require_local_react()
+            self.database.require_react()
         return engine
 
     def claim_agent_step(
@@ -417,7 +417,7 @@ class Store:
             if engine == "react_v1":
                 if stage not in PREREQUISITES:
                     raise ExecutionDisabled("Captured specialist engine is unavailable")
-                self.database.require_local_react()
+                self.database.require_react()
             if receipt == "interrupted":
                 raise Conflict("Interrupted step requires a new idempotency key")
             if receipt == "pending" and state["active_steps"].get(stage) != key:

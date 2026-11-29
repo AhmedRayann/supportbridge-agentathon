@@ -10,7 +10,13 @@ from uuid import uuid4
 
 import psycopg
 from psycopg import sql
+from psycopg.conninfo import conninfo_to_dict
 from psycopg.rows import dict_row
+
+if __package__ == "storage":
+    from tools._config import PRODUCTION_SANDBOX_ORIGIN
+else:
+    from ..tools._config import PRODUCTION_SANDBOX_ORIGIN
 
 # Connection resource cap only. All investigation state/quotas live in PostgreSQL.
 _CONNECTION_SLOTS = BoundedSemaphore(4)
@@ -64,8 +70,13 @@ class Settings:
     repository_engine: str = "custom"
     reproduction_engine: str = "custom"
     verification_engine: str = "custom"
+    hosted_react_enabled: bool = False
+    hosted_react_database_host: str = ""
+    hosted_react_database_name: str = ""
 
     def __post_init__(self):
+        if type(self.hosted_react_enabled) is not bool:
+            raise StorageConfigurationError("Invalid hosted ReAct authorization flag")
         if self.support_engine not in ("custom", "react_v1"):
             raise StorageConfigurationError("Invalid Support specialist engine")
         if self.repository_engine not in ("custom", "react_v1"):
@@ -124,12 +135,16 @@ class Settings:
                     raise ValueError
                 values[attr] = int(value)
             enabled = os.getenv("AI_RUNS_ENABLED", "false")
-            if enabled not in ("true", "false"):
+            hosted = os.getenv("HOSTED_REACT_ENABLED", "false")
+            if enabled not in ("true", "false") or hosted not in ("true", "false"):
                 raise ValueError
             return cls(
                 url,
                 app_origin=origin,
                 ai_enabled=enabled == "true",
+                hosted_react_enabled=hosted == "true",
+                hosted_react_database_host=os.getenv("HOSTED_REACT_DATABASE_HOST", ""),
+                hosted_react_database_name=os.getenv("HOSTED_REACT_DATABASE_NAME", ""),
                 support_engine=os.getenv("SUPPORT_SPECIALIST_ENGINE", "custom"),
                 repository_engine=os.getenv("REPOSITORY_SPECIALIST_ENGINE", "custom"),
                 reproduction_engine=os.getenv(
@@ -219,6 +234,91 @@ class Database:
             raise StorageConfigurationError(
                 "ReAct Support storage is not locally authorized"
             )
+
+    def require_hosted_react(self):
+        """Authorize only an explicitly pinned production target; never connect here.
+
+        A server-side opt-in is independent of AI_RUNS_ENABLED and of the engines
+        captured on a run. Disabling it blocks native continuation, not reading.
+        No libpq target overrides or alternate schemas are accepted.
+        """
+        settings = self.settings
+        try:
+            parsed = urlsplit(settings.database_url)
+            query = parse_qs(parsed.query, keep_blank_values=True, strict_parsing=True)
+            host = settings.hosted_react_database_host
+            name = settings.hosted_react_database_name
+            valid = (
+                settings.hosted_react_enabled
+                and os.getenv("VERCEL") == "1"
+                and os.getenv("VERCEL_ENV") == "production"
+                and os.getenv("VERCEL_PROJECT_PRODUCTION_URL")
+                == urlsplit(PRODUCTION_SANDBOX_ORIGIN).hostname
+                and settings.app_origin == PRODUCTION_SANDBOX_ORIGIN
+                and os.getenv("SANDBOX_API_BASE_URL") == PRODUCTION_SANDBOX_ORIGIN
+                and os.getenv("MODEL_ACTION_MODE", "native") == "native"
+                and self.schema == "public"
+                and self._local_scope is None
+                and not any(
+                    os.getenv(key)
+                    for key in ("PGHOSTADDR", "PGSERVICE", "PGSERVICEFILE", "PGOPTIONS")
+                )
+                and isinstance(host, str)
+                and re.fullmatch(
+                    r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}",
+                    host,
+                )
+                and not host.endswith((".localhost", ".local", ".internal"))
+                and isinstance(name, str)
+                and re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_-]{0,62}", name)
+                and parsed.scheme in ("postgres", "postgresql")
+                and parsed.hostname == host
+                and parsed.port in (None, 5432)
+                and parsed.path == "/" + name
+                and parsed.username
+                and parsed.password
+                and not parsed.fragment
+                and not any(c.isspace() or ord(c) < 32 for c in settings.database_url)
+                and set(query) <= {"sslmode", "sslrootcert", "channel_binding"}
+                and query.get("sslmode") == ["verify-full"]
+                and query.get("sslrootcert", ["system"]) == ["system"]
+                and query.get("channel_binding", ["require"]) == ["require"]
+            )
+            if valid:
+                # libpq, not urllib, ultimately interprets the connection URI.
+                # For example, raw multiple '@' characters parse differently.
+                parameters = conninfo_to_dict(settings.database_url)
+                valid = (
+                    parameters.get("host") == host
+                    and parameters.get("dbname") == name
+                    and parameters.get("port", "5432") == "5432"
+                    and parameters.get("sslmode") == "verify-full"
+                    and set(parameters)
+                    <= {
+                        "host",
+                        "port",
+                        "dbname",
+                        "user",
+                        "password",
+                        "sslmode",
+                        "sslrootcert",
+                        "channel_binding",
+                    }
+                )
+        except (ValueError, TypeError, psycopg.Error):
+            valid = False
+        if not valid:
+            raise StorageConfigurationError(
+                "Hosted ReAct requires explicit approved production "
+                "storage configuration"
+            )
+
+    def require_react(self):
+        """Separate authorizations: a hosted opt-in never grants a local scope."""
+        if self.settings.hosted_react_enabled:
+            self.require_hosted_react()
+        else:
+            self.require_local_react()
 
     def local_reconnect(self):
         """New connection configuration for a still-owned evaluation namespace.

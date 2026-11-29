@@ -46,6 +46,16 @@ and sanitized artifacts. Controlled/offline and isolated PostgreSQL checks are
 authorized; paid calls remain prohibited until explicit approval of one bounded
 live run. Production stays custom-only. No frontend, hosted database access,
 commit/push/deploy or later phase. Record `docs/REACT_PHASE_6_PREPARATION.md`.
+**Approved 2026-11-29: safe hosted ReAct authorization implementation only.**
+The owner reviewed compatible baseline
+`91d409f3224071f9599538c53f12965435ba8672` and authorized a separate, default-off
+hosted gate for the approved production Vercel application and explicitly pinned,
+TLS-verified persistent PostgreSQL. This supersedes earlier local-only restrictions
+only for implementing and testing that gate; local authorization stays unchanged.
+Captured engines must remain readable on rollback and must never be reinterpreted.
+Preserve all leases, budgets, tools, evidence, host verification and human approval.
+Do not activate public AI, change actual deployment settings, access production
+storage, make paid calls, commit, push or deploy. Stop for review after tests.
 The release/history/tool-access requirements
 below incorporate the owner's synthetic-environment decisions. This is internal
 development documentation and must never be exposed by runtime investigation tools.
