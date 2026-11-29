@@ -19,10 +19,12 @@ involved.
 
 ## Four-agent workflow
 
-A deterministic LangGraph coordinator manages stages and budgets. Support and
-Repository investigate independently; Reproduction tests their claims; the
-Verifier checks evidence and selects a fresh replay. Models choose their own tools
-and arguments. Python controls permissions and the final verification decision.
+A deterministic LangGraph coordinator manages stages and budgets, passing
+structured, evidence-backed findings between agents. Reproduction builds on the
+independent Support and Repository findings; the Evidence Verifier independently
+checks and challenges the evidence and selects a fresh replay. Models choose their
+own tools and arguments. Python controls permissions and the final verification
+decision.
 
 | Agent | Responsibility | Available business tools |
 | --- | --- | --- |
@@ -40,8 +42,8 @@ These structured submissions do not grant additional investigative permissions.
 ```mermaid
 flowchart TD
     C[Customer complaint] --> CO[FastAPI / LangGraph coordinator]
-    CO --> A["Four ReAct agents<br/>Support Investigator, Repository Investigator<br/>Reproduction Agent, Evidence Verifier"]
-    A --> V[Independent host verification]
+    CO -->|Structured findings and evidence| A["Four ReAct agents<br/>Support Investigator + Repository Investigator<br/>↓ Reproduction Agent<br/>↓ Evidence Verifier"]
+    A -->|Verifier assessment and evidence| V[Independent host verification]
     V --> H[Human approval / engineering case]
 ```
 
