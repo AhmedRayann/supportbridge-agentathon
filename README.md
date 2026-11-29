@@ -9,6 +9,14 @@ context, pinned repository evidence and real HTTP experiments into a reproducibl
 engineering handoff. Independent host verification and human review help prevent
 unsupported escalations.
 
+SupportBridge uses a purpose-built synthetic checkout scenario. Support tickets,
+business policies and order/payment records come from packaged data; versioned
+checkout source code is read from GitHub. The scenario includes a deliberate
+checkout regression, but agent findings are not prewritten: agents retrieve and
+analyze evidence through real tools, execute HTTP checkout experiments and
+independently verify the results. No real customer data or production payments are
+involved.
+
 ## Four-agent workflow
 
 A deterministic LangGraph coordinator manages stages and budgets. Support and
@@ -68,8 +76,7 @@ four ReAct specialists through LiteLLM Sonnet 5.5: **nine model calls and four
 checkout experiments**, an independent host-verified regression with accepted
 fresh replay, human approval and one saved internal engineering case.
 
-The checkout, customer incidents, policies and payment records are synthetic;
-GitHub reads and HTTP experiments are real. Source causation remains suspected,
-and the duplicate-payment allegation was not verified. The MVP does not process
-payments, modify code, create external issues or support arbitrary client
-repositories. One accepted run does not establish general model reliability.
+Source causation remains suspected, and the duplicate-payment allegation was not
+verified. The MVP does not process payments, modify code, create external issues or
+support arbitrary client repositories. One accepted run does not establish general
+model reliability.
