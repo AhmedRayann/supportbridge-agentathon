@@ -1,4 +1,4 @@
-# SupportBridge demo and submission checklist
+# SupportBridge website walkthrough
 
 ## 30-second pitch
 
@@ -71,55 +71,3 @@ the selected fresh replay and `verified_regression`; human approval saved one
 internal engineering case and completed the investigation. These are results of
 that accepted run, not a guarantee for every invocation. Its private record is
 not a public sample investigation that another anonymous session can reopen.
-
-## Technical questions
-
-| Question | Short answer |
-| --- | --- |
-| Are the agents autonomous? | Four `create_agent` specialists select tools and arguments from observations. A deterministic LangGraph coordinator controls lifecycle, not investigative answers. |
-| Why not trust the final LLM? | The host checks independent policy calculations, citations, provenance and the selected fresh HTTP replay before accepting a verdict. |
-| Can an agent change code or pay money? | No. Repository access is allowlisted/read-only; checkout is a synthetic quote API with one approved target. |
-| How does it survive serverless requests? | Neon holds evidence, state, fenced leases, receipts and reservations. Safe yields reconstruct context on later steps. Unknown calls remain consumed; no hidden retries. |
-| What are the limits? | Ten shared model calls by default, host-configurable up to twenty; eight checkout attempts across reproduction, follow-up and replay. |
-| Why two evidence entries for one tool? | The execution envelope and structured observation retain different immutable UUIDs. The explorer separates them; they are not two experiment attempts. |
-| What did approval do? | Saved one internal synthetic engineering case with an audit trail, not an external issue or patch. |
-| What remains unproven? | Duplicate-payment capture, general client-repository support, broad model reliability and independently proven source causation. |
-| What if a judge has no session? | The website bootstraps an anonymous session. With AI enabled and valid hosted authorization, judges can create and advance their own bounded investigation within quotas. Existing private cases remain isolated. |
-
-## Final submission checklist
-
-The [official submission form](https://ssi-ai-hackathon.vercel.app/submit), checked
-on 2026-11-30, lists a deadline of **Monday, November 30, 2026, 2:00 PM PKT**.
-Recheck the portal for updates. The owner must submit and verify confirmation;
-this repository release does not submit an entry.
-
-- [ ] Public canonical app: `https://supportbridge-agentathon.vercel.app/`.
-      Check it in a private window; confirm health, session bootstrap, assets and
-      mobile layout. A live end-to-end investigation consumes model and experiment
-      budgets; keep administrative smoke checks separate from that evaluation.
-- [ ] Public source: `https://github.com/AhmedRayann/supportbridge-agentathon`.
-      Confirm the final release SHA, build success, README and architecture diagram.
-- [ ] Registered company email, project name and the appropriate use-case choice
-      entered by the owner. Supply repository URL, canonical live URL and a
-      **30–600 character** project summary.
-- [ ] Confirm the intended server-side execution configuration and available quota
-      through authorized operational access. Repository defaults do not establish
-      live settings. Exercise the main feature in a fresh private window, as the
-      portal asks, within the configured model, experiment and admission limits.
-- [ ] Ensure judges can follow the website walkthrough independently. An optional
-      genuine recording can supplement the entry; it is not required by this guide
-      and does not grant access to an existing private investigation.
-- [ ] Keep keys server-side, environment files and live artifacts out of Git;
-      preserve verified database TLS, origin checks, session isolation and budgets.
-- [ ] Privately check the organizer gateway's **remaining credit/quota** before any
-      bounded live evaluation. Run reservation counts are not a monetary balance.
-      No remaining gateway budget was inspected for this documentation update.
-- [ ] Keep the deployment working until winners are announced, as the form asks.
-      Confirm the submitted entry/acknowledgement; latest pre-deadline resubmission
-      is evaluated according to the form.
-
-Suggested summary (within the form's length bounds):
-
-> SupportBridge turns a synthetic checkout complaint into an evidence-backed engineering handoff. Four autonomous LangGraph ReAct specialists retrieve support policies, inspect pinned GitHub source, choose real HTTP experiments and independently verify a fresh replay. A deterministic host checks the result before human approval saves an internal case.
-
-See [architecture](ARCHITECTURE.md) and [setup/configuration](DEVELOPMENT.md).

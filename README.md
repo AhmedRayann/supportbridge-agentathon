@@ -1,7 +1,6 @@
 # SupportBridge
 
 **[Live website](https://supportbridge-agentathon.vercel.app/)** |
-[Architecture](docs/ARCHITECTURE.md) | [Developer guide](docs/DEVELOPMENT.md) |
 [Walkthrough](docs/DEMO_WALKTHROUGH.md)
 
 SupportBridge investigates customer-reported checkout regressions for commerce
@@ -32,19 +31,17 @@ These structured submissions do not grant additional investigative permissions.
 
 ```mermaid
 flowchart TD
-    UI[Next.js workspace] --> API[FastAPI]
-    API --> C[Deterministic LangGraph coordinator]
-    C --> A[Four LangChain ReAct specialists]
-    A <--> M[LiteLLM / Sonnet 5.5]
-    A --> T[Support, GitHub and checkout HTTP tools]
-    C <--> DB[(Neon PostgreSQL)]
-    C --> H[Independent host verification]
-    H --> R[Human review and internal engineering case]
+    C[Customer complaint] --> CO[FastAPI / LangGraph coordinator]
+    CO --> A["Four ReAct agents<br/>Support Investigator, Repository Investigator<br/>Reproduction Agent, Evidence Verifier"]
+    A --> V[Independent host verification]
+    V --> H[Human approval / engineering case]
 ```
 
 Next.js, React, TypeScript and Tailwind provide the workspace. Python, FastAPI and
 Pydantic validate the API; LangChain `create_agent` implements the specialists.
-PostgreSQL persists sessions, state, evidence, activity, reservations and reviews.
+LiteLLM provides the Sonnet 5.5 model gateway. The specialist tools above retrieve
+evidence and run checkout HTTP experiments. PostgreSQL persists sessions, state,
+evidence, activity, reservations and reviews.
 Vercel Services hosts the frontend and backend under one origin. Gemini is also
 supported through the shared provider factory; the custom engine remains a
 compatible fallback.
