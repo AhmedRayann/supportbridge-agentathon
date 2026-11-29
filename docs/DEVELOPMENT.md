@@ -97,7 +97,8 @@ Gemini uses the same evaluator with `MODEL_PROVIDER=gemini`, `GEMINI_MODEL` and
 .\.venv\Scripts\python.exe -m backend.evaluation.react --live --case regression --max-model-calls 20
 ```
 
-Omit `--max-model-calls 20` to retain the ten-call default. Each invocation runs
+Omit `--max-model-calls 20` to use the fifteen-call default. The evaluator also
+accepts explicit ten-call runs for compatibility. Each invocation runs
 one case with at most eight checkout attempts, 12 step requests and four clean
 yield continuations. There is no preliminary model probe, automatic provider
 retry or fallback. Sanitized local artifacts go under ignored `artifacts/live-3a/`.
@@ -141,7 +142,7 @@ through trusted server-side settings. This documentation does not change or
 independently verify production environment values.
 
 Model and database credentials must never use `NEXT_PUBLIC_*`, enter Git or
-appear in browser responses. The default shared budget is ten model calls
+appear in browser responses. The default shared budget is fifteen model calls
 (host-configurable up to twenty) and eight checkout attempts, including failures,
 follow-up and replay. Unknown usage stays consumed. Human approval is required
 for escalation; agents never fix code or write to GitHub/Jira.
@@ -150,3 +151,9 @@ The demo investigates a bounded synthetic checkout scenario. It does not provide
 general repository debugging, real customer/payment integrations or automatic
 remediation. Source causation remains suspected; the duplicate-payment allegation
 was not verified. Approval creates an internal case, not a GitHub or Jira issue.
+
+New investigations capture `MAX_MODEL_CALLS_PER_RUN` at creation (default 15;
+maximum 20). An existing Vercel override of `10` still wins over the code default:
+set that single server-side value to `15`, or leave it unset to use the default.
+Existing investigations retain their captured limits; no database migration,
+record update or budget reset is required. The allowance is not a usage target.

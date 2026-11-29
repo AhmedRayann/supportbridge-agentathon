@@ -348,7 +348,12 @@ def parser():
         help="Explicitly authorize one bounded paid investigation",
     )
     command.add_argument("--case", choices=tuple(CASES), default="regression")
-    command.add_argument("--max-model-calls", type=int, choices=(10, 20), default=10)
+    command.add_argument(
+        "--max-model-calls",
+        type=int,
+        choices=(10, 15, 20),
+        default=Settings.model_limit,
+    )
     return command
 
 

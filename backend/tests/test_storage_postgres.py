@@ -47,6 +47,8 @@ def store(request):
         url,
         app_origin="http://localhost:3000",
         ai_enabled=True,
+        # Retain explicit legacy budgets in baseline/001-only regression scenarios.
+        model_limit=10,
         global_active_limit=100,
         global_daily_limit=10000,
         session_daily_limit=100,
@@ -428,7 +430,7 @@ def test_failed_http_attempts_consume_the_shared_reproduction_verifier_budget(
         )
 
 
-@pytest.mark.parametrize("limit", [10, 16, 20])
+@pytest.mark.parametrize("limit", [10, 15, 16, 20])
 def test_model_usage_reservations_are_atomic_and_unknown_metrics_remain_null(
     store, limit
 ):
@@ -975,3 +977,54 @@ def test_valid_session_bootstrap_reuses_owner_and_fixed_expiry(store):
         asyncio.run(exercise())
     finally:
         app.dependency_overrides.clear()
+
+
+@pytest.mark.anyio
+async def test_api_new_default_fifteen_preserves_legacy_captured_budgets(
+    store, monkeypatch
+):
+    legacy_owner, credential, legacy = new_investigation(store)
+    assert legacy.model_call_limit == 10
+    monkeypatch.setenv("DATABASE_URL", store.settings.database_url)
+    monkeypatch.setenv("PUBLIC_APP_ORIGIN", store.settings.app_origin)
+    monkeypatch.delenv("MAX_MODEL_CALLS_PER_RUN", raising=False)
+    configured = Settings.from_env()
+    assert configured.model_limit == 15 and configured.experiment_limit == 8
+    current = Store(Database(configured, schema=store.database.schema))
+    monkeypatch.setitem(app.dependency_overrides, get_store, lambda: current)
+    body = {"complaint": "New model allowance contract", "ticket_id": "TKT-1001"}
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app),
+        base_url=configured.app_origin,
+        headers={"Origin": configured.app_origin},
+    ) as client:
+        assert (await client.post("/svc/api/sessions")).status_code == 200
+        headers = {"Idempotency-Key": "new_default_fifteen_001"}
+        response = await client.post(
+            "/svc/api/investigations", headers=headers, json=body
+        )
+        assert response.status_code == 201
+        new = response.json()
+        assert (new["model_call_count"], new["model_call_limit"]) == (0, 15)
+        assert (new["experiment_count"], new["experiment_limit"]) == (0, 8)
+        # Later configuration changes and creation retries cannot rewrite a budget.
+        changed = Store(
+            Database(replace(configured, model_limit=20), schema=store.database.schema)
+        )
+        monkeypatch.setitem(app.dependency_overrides, get_store, lambda: changed)
+        repeated = await client.post(
+            "/svc/api/investigations", headers=headers, json=body
+        )
+        assert repeated.json()["id"] == new["id"]
+        assert repeated.json()["model_call_limit"] == 15
+        read = await client.get("/svc/api/investigations/" + new["id"])
+        assert read.status_code == 200 and read.json()["model_call_limit"] == 15
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url=configured.app_origin
+    ) as legacy_client:
+        legacy_client.cookies.set("sb_session", credential, path="/svc/api")
+        response = await legacy_client.get(f"/svc/api/investigations/{legacy.id}")
+        assert response.status_code == 200
+        assert response.json()["model_call_limit"] == 10
+        assert response.json()["model_call_count"] == 0
+    assert current.get_investigation(legacy_owner.id, legacy.id).model_call_limit == 10

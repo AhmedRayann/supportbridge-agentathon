@@ -126,11 +126,12 @@ def test_bad_environment_is_sanitized(name, value, monkeypatch):
 def test_settings_defaults_are_safe(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "postgresql://user:secret@127.0.0.1/example")
     monkeypatch.delenv("AI_RUNS_ENABLED", raising=False)
+    monkeypatch.delenv("MAX_MODEL_CALLS_PER_RUN", raising=False)
     settings = Settings.from_env()
     assert (
         not settings.ai_enabled
         and settings.experiment_limit == 8
-        and settings.model_limit == 10
+        and settings.model_limit == Settings(settings.database_url).model_limit == 15
     )
     assert "secret" not in repr(settings)
 
@@ -377,7 +378,7 @@ def test_unavailable_database_fails_closed_without_driver_details():
     assert "private" not in str(error.value) and "127.0.0.1" not in str(error.value)
 
 
-@pytest.mark.parametrize("limit", [1, 10, 11, 16, 20])
+@pytest.mark.parametrize("limit", [1, 10, 11, 15, 16, 20])
 def test_model_limit_configuration_accepts_only_the_host_selected_range(
     monkeypatch, limit
 ):

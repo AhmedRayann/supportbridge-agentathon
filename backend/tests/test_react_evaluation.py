@@ -154,7 +154,7 @@ def test_invalid_selected_configuration_stops_before_execution(
 
 
 @pytest.mark.parametrize("provider", ["gemini", "litellm"])
-@pytest.mark.parametrize("limit", [10, 20])
+@pytest.mark.parametrize("limit", [10, 15, 20])
 def test_cli_reports_selected_provider_and_preserves_bounds(
     monkeypatch, tmp_path, capsys, provider_configuration, provider, limit
 ):
@@ -385,7 +385,7 @@ def test_evaluation_inputs_contain_no_expected_results_or_case_controls():
 def test_cli_refuses_implicit_or_unbounded_invocations(arguments):
     with pytest.raises(SystemExit):
         react.parser().parse_args(arguments)
-    assert react.parser().parse_args(["--live"]).max_model_calls == 10
+    assert react.parser().parse_args(["--live"]).max_model_calls == 15
     assert (
         react.parser().parse_args(["--live", "--max-model-calls", "20"]).max_model_calls
         == 20
@@ -612,10 +612,12 @@ def local_store(pg_store):
 @pytest.mark.anyio
 @pytest.mark.postgresql
 @pytest.mark.parametrize("provider", ["gemini", "litellm"])
+@pytest.mark.parametrize("limit", [10, 15])
 async def test_four_native_specialists_use_selected_central_factory(
-    local_store, tmp_path, monkeypatch, provider_configuration, provider
+    local_store, tmp_path, monkeypatch, provider_configuration, provider, limit
 ):
     model = provider_configuration(provider)
+    local_store.settings = replace(local_store.settings, model_limit=limit)
 
     def forbidden(*args, **kwargs):
         pytest.fail("Four-ReAct evaluation must not add a proposal probe")
@@ -637,6 +639,7 @@ async def test_four_native_specialists_use_selected_central_factory(
     assert report["model_reservations"] == 10 and report["experiment_count"] == 3
     assert len(report["steps"]) == 4 and report["safe_yields"] == 0
     data = json.loads((tmp_path / "evidence.json").read_text())
+    assert data["investigation"]["model_call_limit"] == limit
     assert data["investigation"]["state"]["role_engines"] == {
         role: "react_v1" for role in live.SPECIALISTS
     }

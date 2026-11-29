@@ -80,7 +80,7 @@ class Settings:
     global_active_limit: int = 4
     global_daily_limit: int = 20
     experiment_limit: int = 8
-    model_limit: int = 10
+    model_limit: int = 15
     lease_seconds: int = 60
     ai_enabled: bool = False
     support_engine: str = "custom"
@@ -140,7 +140,7 @@ class Settings:
                 ("global_active_limit", "MAX_GLOBAL_ACTIVE_RUNS", 4, 1, 100),
                 ("global_daily_limit", "MAX_GLOBAL_NEW_RUNS_PER_DAY", 20, 1, 10000),
                 ("experiment_limit", "MAX_EXPERIMENTS_PER_RUN", 8, 1, 8),
-                ("model_limit", "MAX_MODEL_CALLS_PER_RUN", 10, 1, 20),
+                ("model_limit", "MAX_MODEL_CALLS_PER_RUN", cls.model_limit, 1, 20),
                 ("lease_seconds", "STAGE_LEASE_SECONDS", 60, 20, 120),
             ):
                 value = os.getenv(name, str(default))

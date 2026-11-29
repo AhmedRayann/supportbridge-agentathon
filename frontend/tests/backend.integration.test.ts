@@ -49,6 +49,9 @@ describe
       expect(repeated.id).toBe(id);
       expect((await api.investigation(id)).status).toBe("pending");
       expect(run.model_call_count).toBe(0);
+      expect(run.model_call_limit).toBe(15);
+      expect(run.experiment_limit).toBe(8);
+      expect(repeated.model_call_limit).toBe(15);
     });
     it("reads real creation events and the empty review contract", async () => {
       const events = await api.events(id, 0);

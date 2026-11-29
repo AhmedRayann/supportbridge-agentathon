@@ -65,7 +65,7 @@ protect independently running stages. There is no worker or checkpoint database.
 
 One `/step` invokes one bounded specialist. ReAct can make multiple reserved
 model/tool turns; custom execution retains one model turn. Shared defaults are
-**ten model calls**, host-configurable up to **twenty**, and **eight checkout
+**fifteen model calls**, host-configurable up to **twenty**, and **eight checkout
 attempts**, including failed attempts, follow-up and final replay. Reservations
 are atomic and durable; models cannot alter their budgets.
 

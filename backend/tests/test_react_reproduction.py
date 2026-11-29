@@ -270,7 +270,7 @@ def test_only_host_local_settings_can_select_reproduction(monkeypatch):
         with pytest.raises(StorageConfigurationError):
             replace(configured, reproduction_engine=invalid)
     assert Settings(configured.database_url).reproduction_engine == "custom"
-    assert Settings(configured.database_url).model_limit == 10
+    assert Settings(configured.database_url).model_limit == 15
 
 
 def test_actual_sdk_declarations_for_uuid_and_checkout_arguments():

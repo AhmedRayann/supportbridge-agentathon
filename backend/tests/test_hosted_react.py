@@ -77,7 +77,7 @@ def test_authorization_is_separate_from_ai_enablement_and_defaults(hosted_settin
     database.require_hosted_react()
     database.require_react()
     assert not hosted_settings.ai_enabled
-    assert hosted_settings.model_limit == 10 and hosted_settings.experiment_limit == 8
+    assert hosted_settings.model_limit == 15 and hosted_settings.experiment_limit == 8
     assert not Settings(URL).hosted_react_enabled
     assert Settings(URL).support_engine == "custom"
     with pytest.raises(StorageConfigurationError):

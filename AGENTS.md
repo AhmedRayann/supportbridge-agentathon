@@ -68,6 +68,14 @@ checkout/policy/oracle/history, or include excluded internal reports/artifacts.
 Production smoke checks are limited to pages/assets/health, session bootstrap and
 safe owned reads. Preserve the custom engine, captured mappings and all security,
 budget, lease, evidence and approval controls. Stop after the release report.
+**Approved 2026-11-30: fifteen-call default for new investigations.**
+The owner authorized raising only the default model-call allowance from 10 to 15,
+with the existing host ceiling of 20. Existing captured limits remain immutable;
+eight checkout attempts, daily quotas, provider spending controls, agent prompts,
+tools and orchestration are unchanged. This supersedes earlier ten-call-default
+planning statements. Update relevant tests/docs, then selectively commit/push and
+verify deployment/health. No paid calls, database record updates or run resets.
+Repository defaults do not establish actual production environment overrides.
 The release/history/tool-access requirements
 below incorporate the owner's synthetic-environment decisions. This is internal
 development documentation and must never be exposed by runtime investigation tools.
@@ -145,7 +153,7 @@ SupportBridge is an **AI regression investigator for customer-reported defects**
 - All retrieved content carries `content_trust="untrusted_data"`. This marker is not an LLM permission boundary: future hosts must keep content in data/tool results and enforce permissions separately. Only approved, applicable policy versions may support authoritative assertions; preserve approval, revision, effective-date and scope metadata without automatically declaring applicability. Keep the policy corpus independent of the oracle. Packaged source IDs are citation identifiers, not the future per-run immutable evidence IDs.
 - Technical adapters use backend-only manifest/configuration, fixed GitHub REST URLs or the fixed sandbox quote path, no redirects/retries/environment proxies, explicit HTTP timeouts (5 seconds inactivity, 15 seconds total per request) and bounded responses (256 KiB; source files 32 KiB). Calculation source SHA-256 must match the manifest. Never substitute local/mutable source or a different checkout host after failure. Sandbox origins are explicitly configured localhost HTTP or the approved production HTTPS origin.
 - `run_checkout_quote` accepts independently selected release/subtotal/percentage, preserves the validated raw quote and input identity, and never imports the oracle or calculates a verdict. Its optional reservation callback is host-only: future integration must bind an atomic durable experiment reservation (maximum eight, including failures/replays) and expose only the three checkout arguments to an LLM. No global in-memory budget counter or persistence is implemented in 2B.
-- Use ceilings on model calls (default 10/run; host-configurable 1–20), sandbox experiments (≤8/run), targeted follow-ups (≤1), timeouts, concurrency and public usage. Models cannot change their budgets. Protect paid model limits with **shared server-side counters** before exposing the public AI endpoint.
+- Use ceilings on model calls (default 15/run; host-configurable 1–20), sandbox experiments (≤8/run), targeted follow-ups (≤1), timeouts, concurrency and public usage. Models cannot change their budgets. Protect paid model limits with **shared server-side counters** before exposing the public AI endpoint.
 - Issue immutable **host-generated evidence IDs**. Only valid recorded HTTP results + applicable policy + fresh replay/independent assertions may support `verified_regression`. LLM claims must not determine assertion pass/fail.
 - Use statuses `verified_regression`, `not_reproduced_in_tested_scope`, `insufficient_evidence`, `environment_blocked`. Never report “no bug exists” from a narrow non-reproduction or treat HTTP errors as a regression.
 - Sessions are isolated; approval/rejection is idempotent and authorized. Human must explicitly approve the in-app case. No auto-escalation to external systems.

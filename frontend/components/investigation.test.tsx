@@ -12,6 +12,7 @@ import { StartForm } from "./start-investigation";
 import InvestigationWorkspace from "./investigation-workspace";
 import {
   AgentPipeline,
+  BudgetStrip,
   ActivityTimeline,
   CheckoutComparison,
   EvidenceRecord,
@@ -708,3 +709,39 @@ describe("evidence, hypotheses and verification", () => {
       expect(safeSourceURL(url)).toBeUndefined();
   });
 });
+
+
+it.each([10, 15])(
+  "renders the persisted %i-call allowance without assuming a default",
+  (limit) => {
+    render(
+      <BudgetStrip
+        investigation={investigation({ model_call_limit: limit })}
+        events={[]}
+      />,
+    );
+    const label = screen.getByText("Model reservations");
+    expect(label.parentElement?.querySelector("strong")?.textContent).toBe(
+      `0 / ${limit}`,
+    );
+  },
+);
+
+it.each([10, 15])(
+  "blocks advancing at the persisted %i-call limit",
+  async (limit) => {
+    const i = investigation({
+      model_call_limit: limit,
+      model_call_count: limit,
+    });
+    const { fetch } = serve(i);
+    render(<InvestigationWorkspace id={id} />);
+    await screen.findByText(/The shared model-call budget is exhausted/);
+    const advance = screen.getByRole("button", {
+      name: /Advance one step/,
+    }) as HTMLButtonElement;
+    expect(advance.disabled).toBe(true);
+    fireEvent.click(advance);
+    expect(fetch.mock.calls.some((c) => c[0].endsWith("/step"))).toBe(false);
+  },
+);
