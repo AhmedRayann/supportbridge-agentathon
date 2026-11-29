@@ -4,10 +4,12 @@ import os
 import re
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from pathlib import Path
 from threading import BoundedSemaphore
 from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
+import certifi
 import psycopg
 from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict
@@ -52,6 +54,21 @@ class ExecutionDisabled(StorageError):
 
 class SessionDenied(StorageError):
     pass
+
+
+def _configure_ca_bundle():
+    """Give libpq/OpenSSL packaged CA roots without replacing operator trust."""
+    if "SSL_CERT_FILE" in os.environ:
+        return
+    try:
+        bundle = certifi.where()
+        if not Path(bundle).is_file():
+            raise OSError
+    except OSError:
+        raise StorageUnavailable(
+            "Database certificate authority bundle is unavailable"
+        ) from None
+    os.environ.setdefault("SSL_CERT_FILE", bundle)
 
 
 @dataclass(frozen=True)
@@ -335,6 +352,7 @@ class Database:
         if not _CONNECTION_SLOTS.acquire(timeout=3):
             raise StorageUnavailable("Investigation storage connections are busy")
         try:
+            _configure_ca_bundle()
             with psycopg.connect(
                 self.settings.database_url,
                 connect_timeout=3,

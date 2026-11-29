@@ -5,6 +5,7 @@ pydantic==2.14.4
 uvicorn==0.54.0
 httpx==0.28.1
 psycopg[binary]==3.3.9
+certifi==2026.10.23
 langgraph==1.2.24
 langchain-google-genai==4.5.2
 langchain-openai==1.8.5

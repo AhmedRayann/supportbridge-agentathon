@@ -171,6 +171,11 @@ origin. For that layout, leave frontend `BACKEND_URL` unset. Configure backend
 secrets only on the server, a TLS-enabled PostgreSQL URL and the exact HTTPS
 `PUBLIC_APP_ORIGIN`; apply versioned migrations before investigation use.
 
+Before opening PostgreSQL connections, the backend defaults `SSL_CERT_FILE` to
+the packaged Certifi CA bundle when unset, preserving an explicit operator value.
+This supplies trust roots for `sslrootcert=system` without changing the database
+URL or relaxing `sslmode=verify-full` and `channel_binding=require`.
+
 The initial compatible baseline must retain `AI_RUNS_ENABLED=false` and all four
 specialist engines set to `custom`. Verify actual deployment settings: defaults
 do not override existing environment variables. Hosted ReAct authorization is
