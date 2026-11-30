@@ -1,73 +1,85 @@
 # SupportBridge website walkthrough
 
-## 30-second pitch
+SupportBridge helps commerce support and engineering teams investigate customer
+complaints using support evidence, pinned GitHub source and real checkout HTTP
+experiments. Four AI specialists produce findings; deterministic Python checks
+validate the evidence before a human can approve an internal engineering case.
 
-Commerce support teams often receive a vague checkout complaint, while engineering
-needs reproducible inputs, relevant policy and defensible source evidence.
-SupportBridge gives four autonomous specialists those bounded investigative tools,
-then independently verifies their findings and asks a human to approve the
-engineering handoff. The demo uses synthetic customers and checkout releases;
-GitHub reads, HTTP experiments and PostgreSQL persistence are real.
+## The synthetic SAVE15 scenario
 
-## Evaluate the live website
+Ticket `TKT-1001` reports an unexpectedly high checkout total after SAVE15 and a
+possible duplicate payment. Its $110 merchandise subtotal and 15% discount should
+produce **$93.50 with free shipping**: approved policy bases the $100 shipping
+threshold on the original subtotal. The deliberately introduced v1.1 regression
+checks the discounted subtotal instead, adds $7.50 shipping and quotes **$101.00**;
+v1.0 quotes $93.50. The payment ledger records one authorization and one linked
+capture. The alleged duplicate bank charge remains unverified.
 
-[Open SupportBridge](https://supportbridge-agentathon.vercel.app/) in your own
-browser. No account registration is required; the application creates an anonymous
-session that owns your investigations. Keep using that browser session to resume
-your work. Private investigations cannot be shared by copying their URL to
-another anonymous session. Sessions expire (default eight hours; configuration
-may differ); a new session does not inherit previous records.
+Tickets, policies, payment events and checkout are synthetic; versioned source is
+read from pinned GitHub commits. Conclusions are not prewritten: agents choose
+retrievals, source comparisons and HTTP experiments. No real customer data or
+payments are involved. Inspect the evidence recorded in your own run rather than
+assuming it follows the same sequence or reaches the same result.
 
-AI execution is controlled by the server-side `AI_RUNS_ENABLED` flag. When enabled
-with valid hosted authorization, visitors can initiate bounded investigations.
-Session ownership, per-session quotas and global limits apply. This guide does not
-assert a current live flag value. If a limit or execution restriction is reported,
-read the displayed status instead of repeatedly submitting or advancing runs.
+## Start in your own browser
 
-## Two-to-three-minute product walkthrough
+[Open SupportBridge](https://supportbridge-agentathon.vercel.app/). No account
+registration is required; an anonymous session owns your investigations. Continue
+in the same browser session to resume your work. Copying an investigation URL to
+another anonymous session does not grant access. Sessions expire (default eight
+hours; configuration may differ), and a new session does not inherit old records.
 
-This is a guide to inspecting the interface, not a guaranteed model execution
-time. Judges can perform the workflow themselves; no owner presentation or
-recording is required.
+Execution depends on the server-side `AI_RUNS_ENABLED` flag, valid hosted
+authorization and available quota. New investigations default to **15 model
+reservations and eight checkout attempts**; each run displays its captured limits.
+Per-session and global limits apply. If a restriction is reported, inspect the
+status instead of repeatedly submitting or advancing runs.
 
-1. **Start with the complaint.** Use the prefilled SAVE15 complaint and its
-   associated synthetic ticket `TKT-1001`. Select **Create investigation**.
-   Creation does not call a model.
-2. **Advance and inspect.** Select **Advance one step**, wait for the response and
-   inspect persisted activity before continuing. Support retrieves ticket, payment
-   and policy evidence. Repository independently reads pinned releases, source
-   and comparisons. The actual tools and arguments depend on model decisions.
-3. **Inspect checkout evidence.** Reproduction chooses HTTP experiments based on
-   those handoffs. Open original request/response records, not just summaries.
-   In the accepted regression case, a $110 subtotal with 15% discount produced
-   $93.50 in v1.0 and $101.00 in v1.1, including a $7.50 delivery charge. Use the
-   observations actually recorded in your run; do not assume every run follows
-   the same sequence or reaches the same conclusion. A quote does not prove a
-   second payment capture. Source locations remain suspected causes.
-4. **Check independent verification.** Advance when eligible to let the Verifier
-   inspect original evidence and policy and select a fresh replay. The host checks
-   policy applicability, citations, provenance, expected cents and replay identity.
-   Read the host outcome even if it differs from the model's recommendation.
-5. **Review the handoff.** For a verified regression awaiting review, inspect the
-   readable engineering summary and expand **Technical details / Raw evidence**
-   if needed. Approve or reject explicitly after reviewing the evidence; the
-   decision is final. Approval saves one internal synthetic case, not a GitHub or
-   Jira issue. Inspect remaining uncertainties and recorded resource usage.
+## Run and inspect an investigation
 
-Refreshing reads persisted state without initiating a model call. If a step is
-slow, wait and inspect refreshed activity. Interrupted or uncertain actions are
-not automatically retried; follow the displayed recovery controls and retain the
-same session. An inconclusive outcome is valid when evidence is insufficient.
-Optional screenshots or recordings can supplement a submission, but are not a
-prerequisite for evaluating the website. Never publish credentials or cookies.
+This is a self-service guide, not a promise of a two-to-three-minute execution.
+Model latency and the chosen investigation steps affect duration.
+
+1. **Create the investigation.** Keep the prefilled SAVE15 complaint and ticket
+   `TKT-1001`, then select **Create investigation**. Creation does not call a model.
+2. **Advance the specialists.** Repeatedly select **Advance one step** when enabled,
+   wait for the response and inspect activity before continuing. Some stages need
+   another step. Support separates the reported claims and retrieves
+   policies/payment events; Repository independently compares pinned source and
+   history. LangGraph passes structured findings and evidence between stages.
+3. **Inspect Reproduction's experiments.** It builds on both handoffs to choose
+   checkout inputs and releases. Open the original HTTP requests/responses and
+   compare equivalent inputs across releases. The example discrepancy is $7.50;
+   a quote difference alone does not prove a policy violation or a second capture.
+   Source file/line references remain suspected causes.
+4. **Distinguish the two verification layers.** The LLM Evidence Verifier reviews
+   original evidence and policies independently, challenges claims and selects a
+   fresh replay. Python executes that selected final HTTP request, then checks
+   policy applicability, citations, provenance, expected cents and replay identity
+   using deterministic rules and the independent oracle. Read the host outcome,
+   which can differ from the model's recommendation. If a targeted follow-up is
+   requested, inspect it in activity and continue only when eligible.
+5. **Review the engineering handoff.** For a verified regression awaiting review,
+   inspect the readable summary, supporting evidence and remaining uncertainties.
+   Expand **Technical details / Raw evidence** for the recorded payload. Approve
+   or reject explicitly after review; the decision is final. Approval saves one
+   internal synthetic engineering case, not a GitHub/Jira ticket. The
+   duplicate-payment allegation remains unverified.
+
+Refreshing only reads persisted state. If a step is slow, wait and inspect
+refreshed activity. Uncertain actions are not automatically retried; follow the
+recovery controls and retain the same session. Inconclusive findings are valid
+when evidence is insufficient. No presentation, recording or screenshots are
+required to evaluate the website.
 
 ## Completed hosted acceptance
 
 The participant confirmed a hosted production investigation, reported 2026-11-30:
-all four ReAct specialists completed using LiteLLM Sonnet 5.5, consuming nine of
-ten model reservations and four of eight checkout attempts. It recorded 36
-evidence records and 122 activity events. Independent host verification accepted
-the selected fresh replay and `verified_regression`; human approval saved one
-internal engineering case and completed the investigation. These are results of
-that accepted run, not a guarantee for every invocation. Its private record is
-not a public sample investigation that another anonymous session can reopen.
+all four ReAct specialists completed through LiteLLM Sonnet 5.5, using nine of its
+then-captured **ten model reservations** and four of eight checkout attempts. It
+recorded 36 evidence records and 122 activity events. Independent host checks
+accepted the selected fresh replay and `verified_regression`; human approval
+saved one internal case and completed the investigation. New investigations now
+default to 15 calls; existing runs retain their original limits. This historical
+result is not a guarantee for every run, and its private record cannot be reopened
+by another anonymous session.
