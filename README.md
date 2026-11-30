@@ -20,7 +20,7 @@ Agent conclusions are not prewritten: they retrieve records, compare source and
 choose real HTTP checkout experiments. No real customer data or payments are used.
 
 For a $110 cart with 15% off, the correct quote is **$93.50 with free shipping**:
-approved policy uses the original subtotal and a $100 shipping threshold. We
+approved policy uses the original subtotal and a $100 shipping threshold. I
 deliberately introduced a regression in **v1.1**, which checks the discounted
 subtotal, adds $7.50 shipping and returns **$101.00**; v1.0 returns $93.50. The ledger
 shows one authorization and one linked capture; the alleged duplicate bank charge
